@@ -1,0 +1,107 @@
+"""Local app-shell tests. Profiles, sizes, an upward gesture, room chat and updates."""
+import asyncio, json
+from pathlib import Path
+from shutil import which
+from playwright.async_api import async_playwright
+from rtc import server, FLAGS
+
+async def test():
+    runner=await server()
+    issues=[]
+    async with async_playwright() as pw:
+        browser=await pw.chromium.launch(executable_path=which('google-chrome') or which('chromium'),args=FLAGS)
+        async def device(w,h):
+            p=await browser.new_page(viewport={'width':w,'height':h},has_touch=True,is_mobile=True)
+            p.set_default_timeout(6000)
+            p.on('pageerror',lambda exc:issues.append(str(exc)))
+            await p.route('https://api.github.com/**',lambda r: r.fulfill(status=404,headers={'Access-Control-Allow-Origin':'*'}))
+            await p.goto('http://127.0.0.1:8795/index.html')
+            await p.locator('.home').wait_for()
+            await p.evaluate('document.fonts.ready')
+            return p
+        async def click(p,k):
+            await p.locator('[data-do="'+k+'"]').first.click()
+        async def check(p,selectors):
+            for sel in selectors:
+                box=await p.locator(sel).first.bounding_box()
+                assert box,sel
+                assert box['height']>16 and box['width']>16,(sel,box)
+                assert box['x']>=-1 and box['y']>=-2 and box['x']+box['width']<=p.viewport_size['width']+2 and box['y']+box['height']<=p.viewport_size['height']+2,(sel,box,p.viewport_size)
+        Path('out/screens').mkdir(parents=True,exist_ok=True)
+        p=await device(390,844)
+        await click(p,'profile')
+        await p.locator('#name').fill('রানা')
+        await p.locator('[data-avatar="2"]').click()
+        await p.locator('form .cta').click()
+        await p.reload()
+        assert await p.locator('.profile strong').inner_text()=='রানা'
+        for w,h in [(320,568),(360,640),(390,844),(412,915),(844,390),(640,360),(568,320)]:
+            await p.set_viewport_size({'width':w,'height':h})
+            await check(p,['.head','.menu button','.nav','.crest','.fan .sample:nth-child(3)'])
+            if w==390: await p.screenshot(path='out/screens/home.png')
+            await click(p,'offline')
+            await click(p,'size4')
+            await click(p,'start')
+            await check(p,['.head','#opponents','#top','#pile','.status','#self','#control','.card'])
+            assert await p.locator('.player').count()==3 and await p.locator('.card').count()==6
+            if w in (390,844): await p.screenshot(path=f'out/screens/play-{w}.png')
+            await click(p,'leave')
+            await click(p,'home')
+        print('PASS seven portrait and landscape sizes and profile persistence')
+        await p.set_viewport_size({'width':390,'height':844})
+        await click(p,'offline')
+        await click(p,'resume')
+        await p.evaluate("""()=>{game.players[0].hand[0]={kind:'3',clan:game.clan,id:999};renderHand()}""")
+        card=await p.locator('.card').first.bounding_box()
+        x,y=card['x']+15,card['y']+42
+        await p.mouse.move(x,y)
+        await p.mouse.down()
+        await p.mouse.move(x,y-67,steps=5)
+        await p.mouse.up()
+        await p.wait_for_function('game.revision>=1')
+        await click(p,'leave')
+        await click(p,'home')
+        await click(p,'offline')
+        await click(p,'resume')
+        assert await p.evaluate('game.revision>=1 && game.players.length===4')
+        print('PASS upward play and offline resume')
+        await click(p,'leave')
+        await click(p,'home')
+        await click(p,'online')
+        await click(p,'create')
+        code=await p.locator('.code').inner_text()
+        g=await device(360,720)
+        await click(g,'online')
+        await g.locator('#code').fill(code)
+        await g.locator('#join button').click()
+        await click(p,'deal')
+        await click(g,'chat')
+        await g.locator('#msg').fill('বাংলা <b>hello</b>')
+        await g.locator('#say button').click()
+        await click(p,'chat')
+        await p.locator('#messages p').wait_for()
+        assert 'বাংলা' in await p.locator('#messages').inner_text()
+        assert await p.locator('#messages b').count()==0
+        await click(g,'close')
+        await click(g,'mic')
+        await g.wait_for_function('!!online.local')
+        await p.wait_for_function('online.inputs.has(1)')
+        await g.evaluate("window.pauseVoice()")
+        await p.wait_for_function('!online.inputs.has(1)')
+        print('PASS UI invite, Bengali chat, mic and pause')
+        await g.close()
+        await p.close()
+        q=await device(390,844)
+        assert await q.evaluate("isNewer('v1.10.0') && !isNewer('1.0.0') && !isNewer('v9-beta')")
+        await q.unroute('https://api.github.com/**')
+        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.2.0/ONUPowerHouse-1.2.0.apk'
+        data={'tag_name':'v1.2.0','assets':[dict(name='ONUPowerHouse-1.2.0.apk',browser_download_url=url)]}
+        await q.route('https://api.github.com/**',lambda r:r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'}))
+        await q.reload()
+        await q.locator('#sheet a').wait_for()
+        assert await q.locator('#sheet a').get_attribute('href')==url
+        print('PASS mocked release check and expected GitHub APK link')
+        await browser.close()
+    await runner.cleanup()
+    assert not issues,issues
+if __name__=='__main__': asyncio.run(test())

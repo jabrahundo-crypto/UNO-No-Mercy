@@ -35,7 +35,7 @@ async def client(request):
     return web.Response(text='<script src="/engine.js"></script><script src="/room.js"></script>',content_type='text/html')
 async def script(request):
     js = (ROOT/'web'/request.match_info['file']).read_text()
-    js = js.replace('wss://0.peerjs.com/peerjs', 'ws://127.0.0.1:8795/peerjs').replace("[{urls:'stun:stun.l.google.com:19302'}]",'[]')
+    js = js.replace('wss://0.peerjs.com/peerjs', 'ws://127.0.0.1:8795/peerjs').replace('{iceServers,bundlePolicy:', '{iceServers:[],bundlePolicy:')
     return web.Response(text=js,content_type='text/javascript')
 async def server():
     app = web.Application()

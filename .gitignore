@@ -8,3 +8,4 @@
 out/
 local.properties
 node_modules/
+__pycache__/

@@ -26,8 +26,13 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/rtc"
           "$RUNNER_TEMP/rtc/bin/pip" install --quiet playwright aiohttp
           "$RUNNER_TEMP/rtc/bin/python" tests/rtc.py
+          "$RUNNER_TEMP/rtc/bin/python" tests/mobile.py
       - id: client
         run: if [ -f web/index.html ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UI-screens
+          path: out/screens/
   apk:
     needs: verify
     if: needs.verify.outputs.ready == 'true'

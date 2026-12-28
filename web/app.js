@@ -1,0 +1,532 @@
+'use strict';
+const $=q=>document.querySelector(q);
+const all=q=>Array.from(document.querySelectorAll(q));
+const app=$('#app'), shade=$('#shade'), sheet=$('#sheet');
+const bn=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[+d]);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(id,k,label,cls='')=>'<button class="round '+cls+'" data-do="'+id+'" aria-label="'+label+'" title="'+label+'">'+icon(k)+'</button>';
+const cta=(id,label,k,cls='')=>'<button class="cta '+cls+'" data-do="'+id+'">'+(k?icon(k):'')+label+'</button>';
+const store=(key,value)=>{try {if(value===null) localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value));}catch{}};
+const load=(key,fallback)=>{try {return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
+const opt=Object.assign({name:'Player',avatar:0,sound:true,light:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true,
+  wins:0,games:0,score:0,history:[]},load('onu-profile',{}));
+function save(){store('onu-profile',opt);document.body.classList.toggle('light',opt.light);}
+save();
+let resume=load('onu-offline-v1',null);
+let scene='',panel='',game,people=[],seat=0,online=null,epoch=0,selected=null,charged=false,seen='',final=false;
+let count=3,aiTimer,clock,toastTimer,drawer=0,chat=[],unread=0,voiceMeter,ac,reminder,latest=null,checking=false,updateNote='';
+function toast(value) {
+  const t=$('#toast');
+  t.textContent=value;
+  t.classList.add('on');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('on'),2600);
+}
+function unlock() {
+  try {
+    if(!ac) ac=new AudioContext();
+    if(ac.state==='suspended') ac.resume().catch(()=>{});
+  } catch {}
+}
+// Short tactile cues only. No recorded media or background soundtrack.
+function fx(power=0) {
+  if(!opt.sound || !ac || ac.state!=='running') return;
+  const gain=ac.createGain(), osc=ac.createOscillator(), now=ac.currentTime;
+  gain.gain.setValueAtTime(.055,now);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+(power?.23:.09));
+  osc.frequency.setValueAtTime(power?330:530,now);
+  osc.frequency.exponentialRampToValueAtTime(power?53:220,now+(power?.18:.06));
+  osc.connect(gain).connect(ac.destination);osc.start();osc.stop(now+.28);
+}
+function openPanel(id,name,content,exit='close') {
+  panel=id;
+  sheet.innerHTML='<header class="between"><h2 id="sheet-title">'+name+'</h2>'+button(exit,'x','বন্ধ করুন')+'</header>'+content;
+  shade.hidden=false;
+  app.inert=true;
+  sheet.scrollTop=0;
+}
+function hide(){
+  panel='';shade.hidden=true;app.inert=false;sheet.replaceChildren();
+}
+function home(){
+  hide();clearTimeout(aiTimer);clearInterval(clock);stopMeters();
+  if(online) online.close();
+  online=null;game=null;people=[];seat=0;epoch=0;final=false;scene='home';
+  chat=[];unread=0;seen='';selected=null;charged=false;
+  app.innerHTML='<div class="home"><header class="between head">'+
+    '<button data-do="profile" class="profile">'+portrait(opt.avatar)+'<div><strong>'+esc(opt.name)+'</strong><small>'+icon('cup')+bn(opt.wins)+' জয়</small></div>'+icon('edit')+'</button>'+
+    '<div class="tools">'+button('sound',opt.sound?'sound':'quiet','সাউন্ড')+button('settings','settings','সেটিংস',latest?'dot':'')+'</div></header>'+
+    hero()+'<div class="home-bottom"><div class="menu">'+
+    cta('online','<span>অনলাইনে খেলুন<small>বন্ধুদের সঙ্গে · ২–৪ জন</small></span>'+icon('right','end'),'world')+
+    cta('offline','<span>'+(resume?'ম্যাচে ফিরুন':'অফলাইনে খেলুন')+'<small>'+(resume?'আগের খেলা চালিয়ে যান':'কম্পিউটারের বিরুদ্ধে')+'</small></span>'+icon('right','end'),'bot','violet')+
+    '</div><nav class="nav"><button data-do="rules">'+icon('book')+'নিয়ম</button><button data-do="powers">'+icon('cards')+'পাওয়ার কার্ড</button><button data-do="stats">'+icon('cup')+'ফলাফল</button></nav></div></div>';
+  if(latest) showUpdate();
+}
+function settings(){
+  const toggle=(key,label)=>'<div class="between setting">'+label+'<button role="switch" aria-label="'+label+'" aria-checked="'+opt[key]+'" class="switch '+(opt[key]?'on':'')+'" data-do="'+key+'"></button></div>';
+  openPanel('settings','সেটিংস','<div class="stack"><div>'+
+    toggle('sound','গেমের সাউন্ড')+toggle('light','কম অ্যানিমেশন')+toggle('auto','খোলার সময় আপডেট দেখুন')+
+    '</div><div class="summary"><div class="between"><strong>ONU Power House</strong><small>v'+BUILD.version+'</small></div>'+
+    '<div class="small" id="note">'+esc(updateNote||'নতুন ভার্সন এলে গেমের ভেতরেই জানাবে।')+'</div>'+
+    (latest?downloadLink():'<button class="soft" data-do="update" '+(checking?'disabled':'')+'>'+icon('update')+' আপডেট চেক করুন</button>')+
+    '</div></div>');
+}
+const releaseBase='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/';
+function downloadLink(){return '<a class="cta" href="'+esc(latest.url)+'">'+icon('update')+' আপডেট নিন · '+esc(latest.version)+'</a>';}
+function showUpdate(){
+  if(panel || scene!=='home' || reminder===latest.version) return;
+  reminder=latest.version;
+  openPanel('update','নতুন আপডেট এসেছে','<div class="stack"><p>ONU Power House '+esc(latest.version)+' ডাউনলোড করে ইনস্টল করুন।</p>'+downloadLink()+'<button class="soft" data-do="close">পরে দেখব</button></div>');
+}
+function isNewer(tag){
+  if(!/^v?\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tag)) return false;
+  const a=tag.replace(/^v/,'').split('.').map(Number), b=BUILD.version.split('.').map(Number);
+  for(let i=0;i<3;i++) if(a[i]!==b[i]) return a[i]>b[i];
+  return false;
+}
+async function checkUpdate() {
+  if(checking) return;
+  checking=true;updateNote='খোঁজা হচ্ছে…';
+  if(panel==='settings') settings();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),9000);
+  try{
+    const res=await fetch('https://api.github.com/repos/jabrahundo-crypto/UNO-No-Mercy/releases/latest',{signal:controller.signal,credentials:'omit',cache:'no-store'});
+    if(!res.ok && res.status!==404) throw Error();
+    const r=res.ok?await res.json():{};
+    const asset=r.assets?.find(x=>/^ONUPowerHouse-[0-9.]+\.apk$/.test(x.name) &&
+      x.browser_download_url===releaseBase+'download/'+r.tag_name+'/'+x.name);
+    if(asset && isNewer(r.tag_name) && !r.draft && !r.prerelease) {
+      latest={version:r.tag_name,url:asset.browser_download_url};
+      updateNote='নতুন ভার্সন ডাউনলোডের জন্য প্রস্তুত।';
+      document.querySelector('[data-do=settings]')?.classList.add('dot');
+      showUpdate();
+    } else {
+      latest=null;
+      updateNote='নতুন আপডেট প্রকাশিত হয়নি।';
+    }
+  }catch{updateNote='এখন আপডেট চেক করা যায়নি। আবার চেষ্টা করুন।';}
+  finally{clearTimeout(timer);checking=false;if(panel==='settings') settings();}
+}
+function profile(){
+  openPanel('profile','আপনার প্রোফাইল','<form class="stack" id="profile"><label for="name">খেলায় আপনার নাম</label>'+
+    '<input id="name" maxlength="16" value="'+esc(opt.name)+'" autocomplete="off" required>'+
+    '<div class="between">'+clans.slice(0,4).map((n,i)=>'<button type="button" data-avatar="'+i+'" aria-label="'+n+'" class="avatar '+(opt.avatar===i?'picked':'')+'">'+portrait(i)+'</button>').join('')+'</div>'+
+    '<button class="cta">সেভ করুন</button></form>');
+  $('#profile').onsubmit=e=>{
+    e.preventDefault();
+    const name=$('#name').value.replace(/[<>\u202a-\u202e\u2066-\u2069]/g,'').trim();
+    if(!name) return toast('নাম লিখুন।');
+    opt.name=name;opt.avatar=+$('.picked').dataset.avatar;save();home();
+  };
+}
+function rules(){
+  openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
+    '<p><b class="gold">জিতবেন যেভাবে</b><br>শুরুতে সবার ৬টি কার্ড। আগে হাত খালি করুন। হাতে ২২টি কার্ড জমলে আপনি বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
+    '<p><b class="gold">চাল দিন</b><br>মাঝের কার্ডের সঙ্গে প্রাণী, নম্বর বা চিহ্ন মেলান। Wild দিয়ে দল বেছে নিন। কার্ডে চাপলে ক্ষমতা দেখবেন। ওপরে সোয়াইপ করলে চাল যাবে। হাত দেখতে বাঁ–ডানে টানুন।</p>'+
+    '<p><b class="gold">আক্রমণ</b><br>যেকোনো + কার্ড দিয়ে আক্রমণ বাড়ান, Mirror দিয়ে ফেরত দিন অথবা জমে থাকা কার্ড নিন। শেষ কার্ড নামালেই জয়।</p>'+
+    '<p><b class="gold">চার্জ</b><br>নম্বর কার্ড খেললে বা কার্ড নিলে ১ চার্জ পাবেন। ৩ চার্জে ঢাল দিয়ে পুরো আক্রমণ থামান অথবা বুস্ট দিয়ে যেকোনো কার্ড খেলুন এবং +৩ যোগ করুন। বুস্ট করলে Freeze-এর বদলে আক্রমণ হয়।</p>'+
+    '<p>জয়ী পাবেন ৩০ পয়েন্ট ও প্রতিপক্ষের প্রতি কার্ডে ১ পয়েন্ট। বাদ পড়া প্রতিজনের জন্য ২২ পয়েন্ট যোগ হবে।</p>'+
+    cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
+}
+function powers(){
+  const kinds=['nova','blast','fang','surge','spark','mirror','freeze','sweep','shift','flip'];
+  openPanel('powers','পাওয়ার কার্ড','<div class="stack guide">'+kinds.map((kind,i)=>{
+    const c={kind,clan:['nova','shift'].includes(kind)?4:(i+1)%4};
+    return '<div class="row">'+badge(c.clan,kind)+'<div><h3>'+title(c)+(Arena.power(c)?'  +'+Arena.power(c):'')+'</h3><p>'+info(c)+'</p></div></div>';
+  }).join('')+'</div>');
+}
+function stats(){
+  openPanel('stats','আমার ফলাফল','<div class="stack"><div class="between summary"><div>ম্যাচ <b>'+bn(opt.games)+'</b></div><div>জয় <b>'+bn(opt.wins)+'</b></div><div class="gold">পয়েন্ট <b>'+bn(opt.score)+'</b></div></div><h3>সাম্প্রতিক ম্যাচ</h3>'+
+    (opt.history.map(h=>'<div class="between"><span>'+esc(h.mode)+' · '+bn(h.size)+' জন</span><span class="gold">'+esc(h.winner)+' জিতেছেন</span></div>').join('')||'<p class="muted">একটি ম্যাচ শেষ করলে ফলাফল এখানে আসবে।</p>')+'</div>');
+}
+function offline(){
+  openPanel('offline','অফলাইন ম্যাচ','<div class="stack">'+(resume?cta('resume','আগের ম্যাচে ফিরুন','flip')+'<small>নতুন ম্যাচ শুরু করলে আগের ম্যাচ শেষ হবে।</small>':'')+
+    '<p>আপনিসহ মোট খেলোয়াড়</p><div class="between">'+[2,3,4].map(i=>'<button data-do="size'+i+'" class="choice big '+(count===i?'on':'')+'">'+bn(i)+'</button>').join('')+'</div>'+
+    cta('start','নতুন ম্যাচ শুরু','bolt',resume?'violet':'')+'</div>');
+}
+function beginOffline(restore=false) {
+  hide();epoch++;final=false;
+  seat=0;game=restore?resume:Arena.start(count);
+  count=game.players.length;
+  people=game.players.map((p,i)=>i?{name:['','Nova','Blaze','Echo'][i],avatar:(i+opt.avatar)%4,bot:true}:{name:opt.name,avatar:opt.avatar});
+  mount();
+  refresh();
+}
+function connect(){
+  openPanel('connect','অনলাইনে খেলুন','<div class="stack">'+
+    cta('create','Create Room','add')+'<form id="join" class="row"><input id="code" placeholder="Room code" maxlength="9" autocomplete="off" autocorrect="off" autocapitalize="characters" aria-label="রুম কোড"><button class="soft">Join Room</button></form>'+
+    cta('quick','Quick Match','world','violet')+
+    '<p class="small">কোড শুধু বন্ধুদের দিন। রুম তৈরি করলে খেলা শেষ হওয়া পর্যন্ত গেমটি খোলা রাখুন।</p><p class="small">অনলাইন খেলায় PeerServer ও WebRTC ব্যবহার হয়। অন্য খেলোয়াড়ের কাছে আপনার IP দেখা যেতে পারে। মাইক শুরুতে বন্ধ থাকে।</p></div>');
+  $('#join').onsubmit=e=>{
+    e.preventDefault();
+    const invite=$('#code').value.toUpperCase().replace(/[\s-]/g,'');
+    if(!/^[A-Z2-9]{8}$/.test(invite)) return toast('৮ অক্ষরের রুম কোড দিন।');
+    enter('join',invite);
+  };
+}
+function enter(mode,invite){
+  hide();scene='lobby';
+  app.innerHTML='<div class="lobby">'+logo+'<div class="stack"><h2>রুমে সংযোগ হচ্ছে…</h2><button class="soft" data-do="home">বাতিল</button></div></div>';
+  const r=new Room(opt,(type,data)=>{
+    if(online!==r) return;
+    if(type==='error'){home();toast(data);}
+    if(type==='notice') toast(data);
+    if(type==='say'){
+      chat.push({name:people[data.i].name,text:data.text});
+      if(chat.length>60)chat.shift();
+      if(panel==='chat') messages();
+      else {unread++;$('[data-do=chat]')?.classList.add('dot');toast(people[data.i].name+' · '+[...data.text].slice(0,44).join(''));}
+    }
+    if(type==='sync'){
+      people=r.people;seat=r.seat;
+      if(!r.state) {lobby();return;}
+      if(scene!=='arena'||epoch!==r.epoch){
+        clearInterval(clock);hide();final=false;epoch=r.epoch;game=r.state;mount();
+      }
+      game=r.state;
+      refresh();
+      if(panel==='voices') voices();
+    }
+  });
+  online=r;
+  r.open(mode,invite);
+}
+function lobby(){
+  const r=online;
+  clearInterval(clock);
+  app.innerHTML='<div class="lobby">'+logo+'<div class="stack">'+(r.quick?'<h2 id="clock">খেলোয়াড় খোঁজা হচ্ছে…</h2>':
+    '<small>ROOM CODE</small><div class="tools"><span class="code">'+esc(r.code)+'</span>'+button('copy','copy','কোড কপি')+'</div>')+
+    '<div class="seats">'+[0,1,2,3].map(i=>{const p=people[i];return '<div>'+(p?portrait(p.avatar)+'<strong>'+esc(p.name)+'</strong><small>'+(i===0?'Host':'Player '+(i+1))+(i===seat?' · আপনি':'')+'</small>':'<small>অপেক্ষায়…</small>')+'</div>';}).join('')+'</div>'+
+    (r.host && !r.quick?(people.length>1?cta('deal','খেলা শুরু করুন','bolt'):'<small>বন্ধুদের রুম কোড দিন</small>'):!r.quick?'<small>হোস্ট খেলা শুরু করবেন</small>':'<small>ম্যাচের জন্য অন্তত ২ জন দরকার</small>')+
+    '<button class="soft" data-do="home">রুম ছাড়ুন</button></div></div>';
+  if(r.quick && r.countdown){
+    const tick=()=>{if($('#clock')) $('#clock').textContent='খেলা শুরু হবে '+bn(Math.max(0,Math.ceil((r.countdown-Date.now())/1000)))+' সেকেন্ডে';};
+    tick();clock=setInterval(tick,500);
+  }
+}
+function mount() {
+  scene='arena';seen='';selected=null;charged=false;drawer=0;
+  app.innerHTML='<div class="arena"><header class="between head">'+
+    button('leave','back','ম্যাচ থেকে বের হন')+
+    '<div class="gamelabel"><b>ONU</b> POWER HOUSE</div><div class="tools" id="actions"></div></header>'+
+    '<div class="squad" id="opponents"></div>'+
+    '<div class="table"><div class="orbit"></div><div class="packs">'+
+    '<button id="pile" data-do="draw" aria-label="কার্ড নিন"><span class="backface">'+icon('bolt')+'</span><b id="cost"></b></button>'+
+    '<div id="top"></div></div><div id="clan"></div></div>'+
+    '<div class="status" role="status" aria-live="polite"></div>'+
+    '<div class="between self" id="self"></div>'+
+    '<div class="hand" id="hand"><div class="spread"></div></div>'+
+    '<div id="control" class="between"></div></div>';
+  swipe();
+  if(online) monitor();
+}
+function toolbar(){
+  const r=online;
+  $('#actions').innerHTML=online?
+    button('mic',r.local?'mic':'off',r.local?'মাইক বন্ধ':'মাইক চালু',r.local?'hot':'')+
+    button('voices',r.speaker?'sound':'quiet','ভয়েস সেটিংস')+
+    button('chat','chat','চ্যাট',unread?'dot':''):
+    button('rules','book','খেলার নিয়ম')+button('settings','settings','সেটিংস');
+}
+function players(){
+  const s=game;
+  $('#opponents').innerHTML=people.map((p,i)=>{
+    if(i===seat)return '';
+    const v=s.players[i], n=v.count??v.hand.length;
+    return '<div class="player '+(v.out?'out':i===s.turn?'current':'')+'"><div class="unit" data-unit="'+i+'">'+portrait(p.avatar)+
+      '<span class="total">'+(v.out?'×':bn(n))+'</span></div><strong>'+esc(p.name)+'</strong>'+
+      '<small>'+(v.out?'বাদ':(p.bot?'AI · ':'')+(p.mic?'● ':'')+bn(v.charge)+'/৩ ⚡')+'</small></div>';
+  }).join('');
+  const me=s.players[seat];
+  $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২২</small></b></div><div class="powerline">'+icon('bolt')+
+    [0,1,2].map(i=>'<i class="'+(i<me.charge?'lit':'')+'"></i>').join('')+
+    '<button class="soft '+(charged?'on':'')+'" data-do="charge" '+(Arena.full(s,seat)&&myTurn()?'':'disabled')+'>'+(s.debt?'ঢাল':charged?'বুস্ট ✓':'বুস্ট')+'</button></div>';
+}
+function myTurn(){return game && game.turn===seat && game.winner<0;}
+function hand(){return game.players[seat].hand;}
+function playable(c){return myTurn() && (charged || Arena.legal(game,c));}
+function moveText(){
+  const s=game, a=s.last;
+  if(!a) return 'প্রাণী, নম্বর বা চিহ্ন মেলান';
+  const name=a.by===seat?'আপনি':people[a.by].name;
+  if(a.out) return name+' বাদ পড়েছেন';
+  if(a.type==='take') return name+' '+bn(a.n)+'টি কার্ড নিয়েছেন';
+  if(a.type==='shield') return name+' ঢাল দিয়ে আক্রমণ ঠেকিয়েছেন';
+  return name+' · '+title(Arena.top(s))+(a.boost?' +৩':'')+(a.n?' · আরও '+bn(a.n)+'টি':'');
+}
+function refresh(){
+  const s=game;
+  toolbar();players();
+  const key=epoch+'-'+s.revision;
+  if(seen===key)return;
+  const first=!seen;
+  seen=key;
+  charged=false;selected=null;
+  if(!first && !opt.light && s.last) fx(Arena.power(Arena.top(s)));
+  if(panel==='wild') hide();
+  const c=Arena.top(s);
+  $('#top').innerHTML=face(c);
+  $('#top').className=!first && s.last?.type==='play'?'land':'';
+  if(!first && s.last?.type==='play' && !opt.light) {
+    $('#top').animate([{transform:'translateY('+(s.last.by===seat?'52':'-48')+'px) scale(.8) rotate(-12deg)'},{transform:'rotate(4deg)'}],{duration:215,easing:'ease-out'});
+  }
+  $('#cost').textContent=s.debt?'+'+bn(s.debt):'কার্ড নিন';
+  $('#pile').disabled=!myTurn();
+  $('#clan').innerHTML='<span class="tag c'+s.clan+'">'+icon('flip',s.direction<0?'rev':'')+clans[s.clan]+'</span>';
+  $('.status').innerHTML='<strong class="'+(myTurn()?'active':'')+'">'+
+    (s.players[seat].out?'আপনি দর্শক':myTurn()?'আপনার চাল':esc(people[s.turn].name)+' এর চাল')+
+    (s.debt?' <span class="red">+'+bn(s.debt)+' আক্রমণ</span>':'')+'</strong><small>'+esc(moveText())+'</small>';
+  renderHand();
+  if(!online) {
+    resume=s.winner<0?s:null;store('onu-offline-v1',resume);
+    schedule();
+  }
+  if(s.winner>=0 && !final){
+    final=true;opt.games++;
+    if(s.winner===seat) {opt.score+=s.points;opt.wins++;}
+    opt.history.unshift({mode:online?'অনলাইন':'অফলাইন',size:people.length,winner:people[s.winner].name});
+    opt.history=opt.history.slice(0,8);save();
+    winScreen();
+  }
+}
+function schedule(){
+  clearTimeout(aiTimer);
+  if(online || scene!=='arena'||!game||document.hidden||!shade.hidden||myTurn()||game.winner>=0)return;
+  aiTimer=setTimeout(()=>{if(!online && game && shade.hidden && Arena.act(game,game.turn,Arena.choose(game))) refresh();},850);
+}
+function winScreen(){
+  const i=game.winner, p=people[i];
+  openPanel('won','ম্যাচের ফলাফল','<div class="stack result">'+icon('cup')+portrait(p.avatar)+
+    '<h2>'+(i===seat?'আপনি জিতেছেন!':esc(p.name)+' জিতেছেন')+'</h2><p class="gold">+'+bn(game.points)+' পয়েন্ট · '+bn(game.revision)+' চাল</p>'+
+    (!online || online.host?cta('again','আবার খেলুন','flip'):'<small>পরের ম্যাচ হোস্ট শুরু করতে পারবেন।</small>')+
+    '<button class="soft" data-do="home">হোমে ফিরুন</button></div>','home');
+}
+function renderHand(){
+  const rail=$('#hand'), spread=$('.spread');
+  const old=rail.scrollLeft;
+  const ids=hand().map(c=>c.id).join(',');
+  if(spread.dataset.ids!==ids) {
+    spread.dataset.ids=ids;
+    spread.innerHTML=hand().map(c=>'<button data-card="'+c.id+'" class="card" aria-label="'+esc(clans[c.clan]+' '+title(c))+'">'+face(c)+'</button>').join('');
+    rail.scrollLeft=old;
+  }
+  all('[data-card]').forEach((el,i)=>{
+    const c=hand()[i];
+    el.classList.toggle('can',playable(c));
+    el.classList.toggle('dim',myTurn() && !playable(c));
+    el.classList.toggle('selected',selected===c.id);
+    el.setAttribute('aria-pressed',String(c.id===selected));
+  });
+  control();
+}
+function control(){
+  const c=hand().find(x=>x.id===selected);
+  const ok=playable(c) && c;
+  const can=hand().some(playable);
+  const text=c?info(c):!myTurn()?'কার্ডে চাপলে ক্ষমতা দেখবেন':charged?'কার্ড বাছুন · আক্রমণে +৩':!can?(Arena.full(game,seat)?'চার্জ ব্যবহার করতে পারেন।':'মিল নেই। কার্ড নিন।'):game.debt?'আক্রমণ বাড়ান বা ফেরত দিন':'চাল দিতে কার্ড ওপরে টানুন';
+  $('#control').innerHTML='<div class="hint">'+esc(text)+'</div>'+
+    (ok?cta('play','চাল দিন','bolt'):myTurn()?cta('draw',bn(game.debt||1)+'টি নিন','cards',can?'violet':''):'');
+}
+function pick(id,send=false){
+  const c=hand().find(x=>x.id===id);
+  if(!c) return;
+  if((send||selected===id) && playable(c)){
+    selected=id;
+    decide();
+    return;
+  }
+  if(send && !playable(c)) return toast(myTurn()?'এই চালটি দেওয়া যাবে না।':'আপনার পালার জন্য অপেক্ষা করুন।');
+  selected=id===selected?null:id;
+  renderHand();
+}
+function decide(clan){
+  const c=hand().find(x=>x.id===selected);
+  if(!c || !playable(c))return;
+  if(c.clan===4 && clan===undefined) {
+    openPanel('wild','পরের দল বেছে নিন','<div class="seats">'+clans.slice(0,4).map((n,i)=>
+      '<button class="choice" data-do="clan'+i+'">'+portrait(i)+n+'</button>').join('')+'</div>');
+    return;
+  }
+  hide();
+  action({type:'play',id:c.id,boost:charged,clan});
+}
+let pending=false;
+function action(a) {
+  if(!myTurn()||pending) return;
+  a.rev=game.revision;
+  if(online){
+    pending=true;online.play(a);
+    setTimeout(()=>pending=false,210);
+  } else if(Arena.act(game,seat,a)) refresh();
+}
+function swipe() {
+  const rail=$('#hand');
+  let grab=null,ignore=0,frame=0;
+  function reset() {
+    if(grab){grab.el.style.transform='';grab.el.classList.remove('drag');}
+    grab=null;cancelAnimationFrame(frame);frame=0;
+  }
+  rail.onpointerdown=e=>{
+    const el=e.target.closest('.card');
+    if(!el||!e.isPrimary)return;
+    unlock();reset();
+    grab={el,x:e.clientX,y:e.clientY,id:e.pointerId,rev:game.revision};
+    el.setPointerCapture(e.pointerId);
+  };
+  rail.onpointermove=e=>{
+    if(!grab||e.pointerId!==grab.id)return;
+    const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
+    if(!grab.dir && Math.hypot(dx,dy)>9) grab.dir=Math.abs(dx)>Math.abs(dy)*.85?'x':'y';
+    if(grab.dir!=='y')return;
+    grab.el.classList.add('drag');
+    grab.yShift=Math.max(-30,Math.min(0,dy*.46));
+    if(!frame) frame=requestAnimationFrame(()=>{
+      frame=0;if(!grab)return;
+      grab.el.style.transform='translate3d(0,'+grab.yShift+'px,0) rotate(-3deg)';
+    });
+  };
+  rail.onpointercancel=reset;
+  rail.onpointerup=e=>{
+    if(!grab || e.pointerId!==grab.id)return;
+    const g=grab;reset();
+    ignore=Date.now()+360;
+    if(g.rev!==game.revision)return;
+    const dy=g.y-e.clientY,dx=Math.abs(g.x-e.clientX);
+    if(g.dir==='x'|| dx>Math.max(16,dy))return;
+    if(dy>39) pick(+g.el.dataset.card,true);
+    else if(Math.abs(dy)<12) pick(+g.el.dataset.card);
+  };
+  rail.onclick=e=>{
+    const el=e.target.closest('.card');
+    if(el && (!e.detail||Date.now()>ignore))pick(+el.dataset.card);
+  };
+}
+function messages(){
+  const el=$('#messages');
+  if(!el)return;
+  el.innerHTML=chat.map(m=>'<p><strong class="gold">'+esc(m.name)+'</strong> '+esc(m.text)+'</p>').join('')||'<small>এই ম্যাচে এখনো কোনো মেসেজ নেই।</small>';
+  el.scrollTop=el.scrollHeight;
+}
+function openChat(){
+  unread=0;toolbar();
+  openPanel('chat','লাইভ চ্যাট','<div class="stack"><div id="messages" role="log"></div><form id="say" class="row"><input id="msg" maxlength="160" autocomplete="off" placeholder="মেসেজ লিখুন…" aria-label="মেসেজ"><button class="round hot" aria-label="পাঠান">'+icon('send')+'</button></form></div>');
+  messages();
+  let sent=0;
+  $('#say').onsubmit=e=>{
+    e.preventDefault();
+    const text=$('#msg').value.trim();
+    if(!text)return;
+    if(Date.now()-sent<600)return toast('একটু পরে পাঠান।');
+    sent=Date.now();
+    online.send({t:'say',text});$('#msg').value='';
+  };
+}
+function voices(){
+  const r=online;
+  openPanel('voices','ভয়েস চ্যাট','<div class="stack"><div class="between"><button class="soft fill" data-do="listen">'+icon(r.speaker?'sound':'quiet')+(r.speaker?' স্পিকার অন':' স্পিকার অফ')+'</button>'+button('mic',r.local?'mic':'off','মাইক',r.local?'hot':'')+'</div>'+
+    people.map((p,i)=>i===seat||p.bot?'':'<div class="between setting"><b class="fill">'+esc(p.name)+'</b>'+button('mute'+i,r.muted.has(i)?'quiet':'sound','শুধু আমার জন্য মিউট')+
+      (r.host?'<button class="soft" data-do="lock'+i+'">'+(p.locked?'অনুমতি দিন':'মাইক বন্ধ')+'</button>':'')+'</div>').join('')+
+    '<small>স্পিকার চিহ্ন দিয়ে শুধু আপনার ফোনে শব্দ বন্ধ করুন। '+(r.host?'হোস্ট হিসেবে অন্যদের মাইকও বন্ধ করতে পারবেন।':'')+'</small></div>');
+}
+let probes=new Map();
+function stopMeters(){
+  clearInterval(voiceMeter);
+  probes.forEach(p=>p.src.disconnect());
+  probes.clear();
+}
+function monitor(){
+  stopMeters();
+  voiceMeter=setInterval(()=>{
+    if(!ac ||!online || document.hidden) return;
+    people.forEach((p,i)=>{
+      const tr=online.inputs.get(i);
+      let entry=probes.get(i);
+      if(entry && entry.tr!==tr) {entry.src.disconnect();probes.delete(i);entry=null;}
+      if(tr && !entry){
+        const src=ac.createMediaStreamSource(new MediaStream([tr])),an=ac.createAnalyser();
+        an.fftSize=256;src.connect(an);
+        entry={tr,src,an,buf:new Uint8Array(256)};probes.set(i,entry);
+      }
+      let active=false;
+      if(entry){entry.an.getByteTimeDomainData(entry.buf);active=entry.buf.some(n=>Math.abs(128-n)>6);}
+      $('[data-unit="'+i+'"] .portrait')?.classList.toggle('talking',active);
+    });
+  },145);
+}
+window.pauseVoice=()=>{
+  if(online?.local) online.microphone(false);
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){pauseVoice();clearTimeout(aiTimer);}
+  else {schedule();if(online)online.mix();}
+});
+window.addEventListener('pagehide',()=>online?.close());
+function leave(){
+  openPanel('leave',online?'ম্যাচ ছাড়বেন?':'ম্যাচ বিরতি','<div class="stack"><p>'+
+    (online?(online.host?'আপনি হোস্ট। বের হলে সবার খেলা শেষ হবে।':'বের হলে আপনার জায়গায় AI খেলবে।'):'আপনার ম্যাচ সেভ করা আছে। পরে আবার খেলতে পারবেন।')+
+    '</p>'+cta('close','খেলায় ফিরুন','flip')+'<button class="soft" data-do="home">হোমে ফিরুন</button></div>');
+}
+window.goBack=()=>{
+  if(panel==='won') home();
+  else if(panel){hide();schedule();}
+  else if(scene==='arena')leave();
+  else if(scene==='lobby')home();
+  else return false;
+  return true;
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack();});
+document.addEventListener('click',async e=>{
+  const avatar=e.target.closest('[data-avatar]');
+  if(avatar){$('.picked')?.classList.remove('picked');avatar.classList.add('picked');return;}
+  if(e.target===shade && panel!=='won'){hide();schedule();return;}
+  const b=e.target.closest('[data-do]');
+  if(!b || b.disabled)return;
+  const k=b.dataset.do;
+  unlock();
+  if(k!=='sound')fx();
+  if(k==='close'){hide();schedule();}
+  else if(k==='home')home();
+  else if(k==='profile')profile();
+  else if(k==='settings')settings();
+  else if(k==='update')checkUpdate();
+  else if(['sound','light','auto'].includes(k)){
+    opt[k]=!opt[k];save();
+    if(panel==='settings')settings();else home();
+    if(k==='auto'&&opt.auto)checkUpdate();
+  }
+  else if(k==='rules')rules();
+  else if(k==='stats')stats();
+  else if(k==='powers')powers();
+  else if(k==='offline')offline();
+  else if(k.startsWith('size')){count=+k[4];offline();}
+  else if(k==='start'||k==='resume') beginOffline(k==='resume');
+  else if(k==='online')connect();
+  else if(k==='create'||k==='quick')enter(k);
+  else if(k==='deal')online.begin();
+  else if(k==='copy'){
+    try{await navigator.clipboard.writeText(online.code);toast('কোড কপি হয়েছে।');}
+    catch{toast('কোডটি চেপে ধরে কপি করুন।');}
+  }
+  else if(k==='again')online?online.begin():beginOffline();
+  else if(k==='leave')leave();
+  else if(k==='play')decide();
+  else if(k.startsWith('clan'))decide(+k[4]);
+  else if(k==='draw')action({type:'take'});
+  else if(k==='charge'){
+    if(game.debt)action({type:'shield'});
+    else{charged=!charged;players();renderHand();}
+  }
+  else if(k==='chat')openChat();
+  else if(k==='voices')voices();
+  else if(k==='mic'){
+    if(online.people[seat].locked) return toast('হোস্ট মাইক বন্ধ রেখেছেন।');
+    b.disabled=true;
+    await online.microphone(!online.local);
+    if(online && scene==='arena'){toolbar();if(panel==='voices')voices();}
+  }
+  else if(k==='listen'){online.listen(!online.speaker);toolbar();voices();}
+  else if(k.startsWith('mute')){online.mute(+k[4]);voices();}
+  else if(k.startsWith('lock'))online.lock(+k[4]);
+});
+home();
+if(opt.auto && location.protocol!=='file:')checkUpdate();

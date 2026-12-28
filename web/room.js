@@ -4,7 +4,13 @@
 (function (root) {
   'use strict';
   const broker = 'wss://0.peerjs.com/peerjs';
-  const iceServers = [{urls:'stun:stun.l.google.com:19302'}];
+  // Public defaults documented in https://github.com/peers/peerjs/blob/master/lib/util.ts
+  // For a high-volume deployment provision your own TURN with short-lived access.
+  const iceServers = [
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],
+      username:'peerjs',credential:'peerjsp'}
+  ];
   const pool = 'onuph-v1-find-7b28';
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = n => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
