@@ -1,0 +1,120 @@
+"""Integration exercise with real Chromium WebRTC peers and synthetic mics.
+   Uses a local signaling fixture, so it does not join public rooms."""
+from pathlib import Path
+import asyncio
+import json
+from shutil import which
+from aiohttp import web
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sockets = {}
+async def broker(request):
+    ws = web.WebSocketResponse()
+    await ws.prepare(request)
+    name = request.query['id']
+    if name in sockets:
+        await ws.send_json(dict(type='ID-TAKEN'))
+        return ws
+    sockets[name] = ws
+    try:
+        await ws.send_json(dict(type='OPEN'))
+        async for message in ws:
+            m = json.loads(message.data)
+            if m['type']=='HEARTBEAT':
+                continue
+            m['src']=name
+            if m['dst'] in sockets:
+                await sockets[m['dst']].send_json(m)
+            else:
+                await ws.send_json(dict(type='EXPIRE'))
+    finally:
+        sockets.pop(name,None)
+    return ws
+async def client(request):
+    return web.Response(text='<script src="/engine.js"></script><script src="/room.js"></script>',content_type='text/html')
+async def script(request):
+    js = (ROOT/'web'/request.match_info['file']).read_text()
+    js = js.replace('wss://0.peerjs.com/peerjs', 'ws://127.0.0.1:8795/peerjs').replace("[{urls:'stun:stun.l.google.com:19302'}]",'[]')
+    return web.Response(text=js,content_type='text/javascript')
+async def server():
+    app = web.Application()
+    app.router.add_get('/peerjs',broker)
+    app.router.add_get('/test',client)
+    app.router.add_get('/{file:room.js|engine.js}',script)
+    app.router.add_static('/',ROOT/'web')
+    run = web.AppRunner(app)
+    await run.setup()
+    await web.TCPSite(run,'127.0.0.1',8795).start()
+    return run
+FLAGS=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream',
+       '--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling']
+async def main():
+    runner=await server()
+    errors=[]
+    async with async_playwright() as pw:
+        browser=await pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"),args=FLAGS)
+        pages=[]
+        for i in range(4):
+            page=await browser.new_page()
+            page.set_default_timeout(8000)
+            page.on('pageerror',lambda e:errors.append(str(e)))
+            await page.goto('http://127.0.0.1:8795/test')
+            await page.evaluate("""i=>{window.events=[];window.room=new Room({name:'Seat '+i,avatar:i},
+                (t,v)=>{events.push({t,v});if(t==='error')console.error(v)})}""",i)
+            pages.append(page)
+        host=pages[0]
+        await host.evaluate("room.open('create')")
+        code=await host.evaluate('room.code')
+        for i,page in enumerate(pages[1:]):
+            await page.evaluate("code=>room.open('join',code)",code)
+            await page.wait_for_function('room.seat>0')
+        await host.evaluate('room.begin()')
+        for i,page in enumerate(pages):
+            await page.wait_for_function('room.state?.revision===0')
+            if i:
+                assert await page.evaluate('room.state.players.filter(p=>p.hand.length).length===1 && !room.state.draw')
+            assert await page.evaluate('room.local===undefined')
+        for i in range(4):
+            await pages[i].evaluate('i=>room.play({type:"take",rev:i})',i)
+            await host.wait_for_function('i=>room.state.revision===i',arg=i+1)
+        await pages[2].evaluate("room.send({t:'say',text:'hello সবাই'})")
+        await pages[1].wait_for_function("events.some(e=>e.t==='say'&&e.v.text==='hello সবাই'&&e.v.i===2)")
+        print('PASS four seats, hidden hands, round trip and chat',flush=True)
+        for page in pages: await page.evaluate('room.microphone(true)')
+        for page in pages:
+            await page.wait_for_function('room.inputs.size===4 && room.audio.size===3')
+            await page.evaluate("""()=>{const ctx=window.ctx=new AudioContext();
+                window.probes=Array.from(room.audio.values()).map(a=>{
+                const s=ctx.createMediaStreamSource(a.srcObject), an=ctx.createAnalyser();
+                s.connect(an);return [an,new Float32Array(an.fftSize)]});
+                return ctx.resume()}""")
+            await page.wait_for_function("""probes.every(([an,buf])=>{an.getFloatTimeDomainData(buf);
+                return buf.some(v=>Math.abs(v)>.0001)})""")
+        print('PASS all twelve remote audio paths have a nonzero signal',flush=True)
+        await pages[3].evaluate('room.mute(2)')
+        assert await pages[3].evaluate('room.audio.get(2).muted && !room.audio.get(1).muted')
+        await pages[2].evaluate('room.listen(false)')
+        assert await pages[2].evaluate('Array.from(room.audio.values()).every(x=>x.muted)')
+        await host.evaluate('room.lock(1)')
+        await pages[1].wait_for_function('!room.local && room.people[1].locked')
+        await pages[3].wait_for_function('!room.inputs.has(1)')
+        await pages[2].evaluate('room.close()')
+        await host.wait_for_function('room.people[2].bot')
+        await host.evaluate('room.play({type:"take",rev:4})')
+        await pages[1].wait_for_function('room.state.revision===5')
+        await pages[1].evaluate('room.play({type:"take",rev:5})')
+        await host.wait_for_function('room.state.revision===7')
+        await host.evaluate('room.close()')
+        await pages[3].wait_for_function('room.closed && !room.local')
+        print('PASS mutes, voice shutdown, host lock and guest replacement',flush=True)
+        for p in pages[:2]:
+            await p.evaluate("window.room=new Room({name:'Q'},()=>{});room.open('quick')")
+            await p.wait_for_function('room.people.length>=1')
+        await host.wait_for_function('room.people.length===2')
+        await pages[1].wait_for_function('room.state?.revision===0',timeout=11000)
+        print('PASS quick match and automatic start',flush=True)
+        await browser.close()
+    await runner.cleanup()
+    assert not errors,errors
+if __name__=='__main__': asyncio.run(main())
