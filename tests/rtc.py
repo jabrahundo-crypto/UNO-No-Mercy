@@ -31,6 +31,10 @@ async def broker(request):
     finally:
         sockets.pop(name,None)
     return ws
+async def test_interface(request):
+    page = (ROOT/'web/index.html').read_text()
+    page = page.replace('wss://0.peerjs.com', 'ws://127.0.0.1:8795')
+    return web.Response(text=page, content_type='text/html')
 async def client(request):
     return web.Response(text='<script src="/engine.js"></script><script src="/room.js"></script>',content_type='text/html')
 async def script(request):
@@ -41,6 +45,7 @@ async def server():
     app = web.Application()
     app.router.add_get('/peerjs',broker)
     app.router.add_get('/test',client)
+    app.router.add_get('/index.html',test_interface)
     app.router.add_get('/{file:room.js|engine.js}',script)
     app.router.add_static('/',ROOT/'web')
     run = web.AppRunner(app)

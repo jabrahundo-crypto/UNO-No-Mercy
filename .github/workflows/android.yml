@@ -21,6 +21,9 @@ jobs:
           node-version: '22'
       - name: Check gameplay and multiplayer logic
         run: node --test tests/*.test.js
+      - name: Install Bengali glyphs for layout tests
+        run: |
+          if ! fc-list :lang=bn | grep -q .; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-core; fi
       - name: Exercise four WebRTC players with synthetic microphones
         run: |
           python3 -m venv "$RUNNER_TEMP/rtc"
@@ -30,6 +33,7 @@ jobs:
       - id: client
         run: if [ -f web/index.html ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: UI-screens
           path: out/screens/

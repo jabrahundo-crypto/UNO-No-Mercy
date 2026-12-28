@@ -63,7 +63,8 @@
           this.broadcast();
         } else {
           this.seat=-1;
-          if (!await this.register('onuph-user-'+code(16)) || this.closed) return;
+          if (!await this.register('onuph-user-'+code(16))) return this.fail('আবার চেষ্টা করুন।');
+          if (this.closed) return;
           const link=this.link(this.target,'dc_'+code(14));
           for(let i=0;i<3;i++) link.pc.addTransceiver('audio',{direction:i?'recvonly':'sendrecv'});
           this.channel(link,link.pc.createDataChannel('onu-1'));
@@ -211,10 +212,14 @@
       else if(!deliver(this.links.get(this.target),m)) this.fail('হোস্টের সাথে সংযোগ নেই।');
     }
     update(l,m) {
-      if(m.t==='say' && this.state && this.people[m.i]) {
+      if(m.t==='say' && this.state && Number.isInteger(m.i) && this.people[m.i]) {
         this.emit('say',{i:m.i,text:clampText(m.text,160)}); return;
       }
       if(m.t!=='sync' || !Array.isArray(m.people) || m.people.length>4 || ![1,2,3].includes(m.seat)) return;
+      if (m.seat>=m.people.length || !Number.isSafeInteger(m.epoch) ||
+          (this.state && !m.state) || (m.state && !Arena.validView(m.state,m.seat,m.people.length))) {
+        return this.fail('ম্যাচের তথ্য মেলেনি। একই ভার্সন দিয়ে আবার খেলুন।');
+      }
       clearTimeout(l.timeout);
       const first=!this.state, changed=this.epoch!==m.epoch;
       this.people=m.people.map(p=>({...member(p),mic:!!p.mic,bot:!!p.bot,locked:!!p.locked}));

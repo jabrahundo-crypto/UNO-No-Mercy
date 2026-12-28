@@ -162,7 +162,25 @@
       count:p.hand.length, charge:p.charge, out:p.out, hand:k===i?p.hand:[]
     }))};
   }
-  const api = {LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
+  // Never let untrusted room data supply markup, addresses or new card types.
+  const canonical = deck();
+  function validView(s,seat,count) {
+    const int=(n,min,max)=>Number.isSafeInteger(n) && n>=min && n<=max;
+    const card=c=>!!c && int(c.id,0,canonical.length-1) &&
+      c.clan===canonical[c.id].clan && c.kind===canonical[c.id].kind;
+    if (!s || !int(count,2,4) || !int(seat,0,count-1) ||
+        !int(s.turn,0,count-1) || !int(s.winner,-1,count-1) ||
+        !int(s.revision,0,Number.MAX_SAFE_INTEGER) || !int(s.points,0,150) ||
+        !int(s.clan,0,3) || !int(s.debt,0,2000) || ![1,-1].includes(s.direction) ||
+        !Array.isArray(s.pile) || s.pile.length!==1 || !card(top(s)) ||
+        !Array.isArray(s.players) || s.players.length!==count) return false;
+    if (s.last && (!int(s.last.by,0,count-1) || !int(s.last.n,0,2000) ||
+        !['take','shield','play'].includes(s.last.type))) return false;
+    return s.players.every((p,i)=>p && int(p.charge,0,MAX_CHARGE) &&
+      typeof p.out==='boolean' && int(p.count,0,LIMIT-1) &&
+      Array.isArray(p.hand) && p.hand.length===(i===seat?p.count:0) && p.hand.every(card));
+  }
+  const api = {validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
   if (typeof module !== 'undefined') module.exports = api;
   else root.Arena = api;
 })(globalThis);

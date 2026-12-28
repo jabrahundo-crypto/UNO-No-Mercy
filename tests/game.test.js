@@ -61,3 +61,18 @@ test('seeded complete matches with 2, 3 and 4 seats conserve every card',()=>{
     assert.equal(new Set(all.map(c=>c.id)).size,total);
   }
 });
+test('accept real private snapshots and reject modified card or score fields',()=>{
+  for(let seed=0;seed<50;seed++){
+    const r=rng(seed),s=G.start(4,r);
+    while(s.winner<0) {
+      assert.ok(G.act(s,s.turn,G.choose(s,r),r));
+      for(let i=0;i<4;i++)assert.ok(G.validView(G.view(s,i),i,4));
+    }
+  }
+  const v=G.view(G.start(3),2);
+  v.players[0].count='<b>12</b>';
+  assert.equal(G.validView(v,2,3),false);
+  v.players[0].count=6;
+  v.players[2].hand[0]={kind:'nova',clan:4,id:0};
+  assert.equal(G.validView(v,2,3),false);
+});
