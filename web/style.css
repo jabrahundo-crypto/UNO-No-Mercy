@@ -226,3 +226,15 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
 }
 .self{position:relative;z-index:1;pointer-events:none}
 .self button{pointer-events:auto}
+/* Keep both outer ranks inside the hero without shrinking the touch controls. */
+.hero{container-type:size}
+.fan{max-height:min(242px,58cqw)}
+.fan .sample{max-width:none}
+.fan .sample:first-child{transform:translateX(-97%) rotate(-19deg)}
+.fan .sample:nth-child(2){transform:translateX(-3%) rotate(19deg)}
+@media(orientation:portrait) and (min-height:765px){
+ .hero{gap:min(2.4vh,20px)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ .hero{height:100%}
+}

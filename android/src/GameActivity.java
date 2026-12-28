@@ -25,19 +25,22 @@ public final class GameActivity extends Activity {
         game.setBackgroundColor(0xff090d22);
         setContentView(game);
         if (Build.VERSION.SDK_INT >= 35) {
-            game.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets pad = insets.getInsets(
-                    android.view.WindowInsets.Type.systemBars()
-                    | android.view.WindowInsets.Type.displayCutout()
-                    | android.view.WindowInsets.Type.ime());
-                android.view.ViewGroup.MarginLayoutParams params =
-                    (android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams();
-                if (params.topMargin != pad.top || params.bottomMargin != pad.bottom ||
-                        params.leftMargin != pad.left || params.rightMargin != pad.right) {
-                    params.setMargins(pad.left,pad.top,pad.right,pad.bottom);
-                    view.setLayoutParams(params);
+            game.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
+                @Override public android.view.WindowInsets onApplyWindowInsets(
+                        android.view.View view, android.view.WindowInsets insets) {
+                    android.graphics.Insets pad = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout()
+                        | android.view.WindowInsets.Type.ime());
+                    android.view.ViewGroup.MarginLayoutParams params =
+                        (android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams();
+                    if (params.topMargin != pad.top || params.bottomMargin != pad.bottom ||
+                            params.leftMargin != pad.left || params.rightMargin != pad.right) {
+                        params.setMargins(pad.left,pad.top,pad.right,pad.bottom);
+                        view.setLayoutParams(params);
+                    }
+                    return android.view.WindowInsets.CONSUMED;
                 }
-                return android.view.WindowInsets.CONSUMED;
             });
         }
         WebSettings s = game.getSettings();
@@ -80,8 +83,8 @@ public final class GameActivity extends Activity {
         game.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest p) {
                 String[] resources = p.getResources();
-                if (!visible || asking != null || !(ORIGIN+"/").equals(p.getOrigin().toString()+(
-                      p.getOrigin().toString().endsWith("/")?"":"/")) ||
+                String origin = p.getOrigin().toString();
+                if (!visible || asking != null || (!ORIGIN.equals(origin) && !(ORIGIN+"/").equals(origin)) ||
                       resources.length!=1 || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0])) {
                     p.deny();
                     return;
@@ -122,8 +125,10 @@ public final class GameActivity extends Activity {
         super.onPause();
     }
     @Override public void onBackPressed() {
-        game.evaluateJavascript("window.goBack ? window.goBack() : false", value -> {
-            if (!"true".equals(value)) moveTaskToBack(true);
+        game.evaluateJavascript("window.goBack ? window.goBack() : false", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String value) {
+                if (!"true".equals(value)) moveTaskToBack(true);
+            }
         });
     }
     @Override protected void onDestroy() {

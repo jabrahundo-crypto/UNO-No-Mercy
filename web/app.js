@@ -14,7 +14,7 @@ function save(){store('onu-profile',opt);document.body.classList.toggle('light',
 save();
 let resume=load('onu-offline-v1',null);
 let scene='',panel='',game,people=[],seat=0,online=null,epoch=0,selected=null,charged=false,seen='',final=false;
-let count=3,aiTimer,clock,toastTimer,drawer=0,chat=[],unread=0,voiceMeter,ac,reminder,latest=null,checking=false,updateNote='';
+let count=3,aiTimer,clock,toastTimer,chat=[],unread=0,voiceMeter,ac,reminder,latest=null,checking=false,updateNote='';
 function toast(value) {
   const t=$('#toast');
   t.textContent=value;
@@ -32,9 +32,9 @@ function fx(power=0) {
   if(!opt.sound || !ac || ac.state!=='running') return;
   const gain=ac.createGain(), osc=ac.createOscillator(), now=ac.currentTime;
   gain.gain.setValueAtTime(.055,now);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+(power?.23:.09));
+  gain.gain.exponentialRampToValueAtTime(.0001,now+(power ? .23 : .09));
   osc.frequency.setValueAtTime(power?330:530,now);
-  osc.frequency.exponentialRampToValueAtTime(power?53:220,now+(power?.18:.06));
+  osc.frequency.exponentialRampToValueAtTime(power?53:220,now+(power ? .18 : .06));
   osc.connect(gain).connect(ac.destination);osc.start();osc.stop(now+.28);
 }
 function openPanel(id,name,content,exit='close') {
@@ -205,7 +205,7 @@ function lobby(){
   }
 }
 function mount() {
-  scene='arena';seen='';selected=null;charged=false;drawer=0;
+  scene='arena';seen='';selected=null;charged=false;
   app.innerHTML='<div class="arena"><header class="between head">'+
     button('leave','back','ম্যাচ থেকে বের হন')+
     '<div class="gamelabel"><b>ONU</b> POWER HOUSE</div><div class="tools" id="actions"></div></header>'+
@@ -262,7 +262,7 @@ function refresh(){
   const first=!seen;
   seen=key;
   charged=false;selected=null;
-  if(!first && !opt.light && s.last) fx(Arena.power(Arena.top(s)));
+  if(!first && s.last) fx(Arena.power(Arena.top(s)));
   if(panel==='wild') hide();
   const c=Arena.top(s);
   $('#top').innerHTML=face(c);

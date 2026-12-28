@@ -18,6 +18,7 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 "$bt/d8" --lib "$api" --min-api 26 --output "$tmp/dex" "$tmp/classes.jar"
 zip -q -j "$tmp/app.apk" "$tmp/dex/classes.dex"
 "$bt/zipalign" -f 4 "$tmp/app.apk" "$tmp/unsigned.apk"
+cp "$tmp/unsigned.apk" out/signing-input.apk
 key="${ONU_KEY_FILE:-$tmp/key.p12}"
 if [[ -n "${ONU_KEY_BASE64:-}" ]]; then
     printf '%s' "$ONU_KEY_BASE64" | base64 -d > "$tmp/key.p12"
