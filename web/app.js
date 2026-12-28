@@ -233,7 +233,7 @@ function players(){
   $('#opponents').innerHTML=people.map((p,i)=>{
     if(i===seat)return '';
     const v=s.players[i], n=v.count??v.hand.length;
-    return '<div class="player '+(v.out?'out':i===s.turn?'current':'')+'"><div class="unit" data-unit="'+i+'">'+portrait(p.avatar)+
+    return '<div data-live="'+(p.mic?'on':'off')+'" class="player '+(v.out?'out':i===s.turn?'current':'')+'"><div class="unit" data-unit="'+i+'">'+portrait(p.avatar)+
       '<span class="total">'+(v.out?'×':bn(n))+'</span></div><strong>'+esc(p.name)+'</strong>'+
       '<small>'+(v.out?'বাদ':(p.bot?'AI · ':'')+(p.mic?'● ':'')+bn(v.charge)+'/৩ ⚡')+'</small></div>';
   }).join('');
