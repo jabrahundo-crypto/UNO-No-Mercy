@@ -84,14 +84,30 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           pkg=com.jabrahundo.onupowerhouse
           mkdir -p upgrade-screens
+          adb shell dumpsys webviewupdate | head -16
+          adb shell svc power stayon true
+          adb shell wm dismiss-keyguard || true
           for ver in 1.0.0 1.0.1; do
             adb install -r "downloads/ONUPowerHouse-$ver.apk"
             adb shell dumpsys package "$pkg" > "$RUNNER_TEMP/installed"
             grep -F "versionName=$ver" "$RUNNER_TEMP/installed"
+            adb logcat -c
             adb shell am start -W -n "$pkg/.GameActivity"
-            sleep 8
+            pic="upgrade-screens/$ver.png"
+            for i in $(seq 1 12); do
+              sleep 3
+              adb exec-out screencap -p > "$pic"
+              size=$(stat -c%s "$pic")
+              echo "Frame $i for $ver has $size bytes"
+              if [ "$size" -gt 80000 ] || [ "$ver" = 1.0.0 -a "$i" -ge 4 ]; then break; fi
+            done
+            adb logcat -d -v brief | grep -iE "chromium|appassets|webview|FATAL EXCEPTION|AndroidRuntime|[EW]/(OpenGL|HWUI|EGL|cr_)|ONUApp" | tail -70 || true
             adb shell pidof "$pkg"
-            adb exec-out screencap -p > "upgrade-screens/$ver.png"
+            if [ "$ver" = 1.0.1 ]; then
+              adb shell uiautomator dump /sdcard/screen.xml || true
+              adb exec-out cat /sdcard/screen.xml | head -c 6000 || true
+              test "$size" -gt 80000
+            fi
             adb shell am force-stop "$pkg"
           done
       - uses: actions/upload-artifact@v6
