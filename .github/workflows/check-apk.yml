@@ -1,0 +1,36 @@
+name: Verify signed Android download
+on:
+  push:
+    branches: [main]
+    paths: ['downloads/**', '.github/workflows/check-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Verify signature, signing identity and package
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$bt/apksigner" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+          fi
+          for apk in downloads/*.apk; do
+            sha256sum "$apk"
+            "$bt/zipalign" -c 4 "$apk"
+            "$bt/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/check"
+            grep -Fq 'Signer #1 certificate SHA-256 digest: 13c6e81621045d5f14d2e63a17dbe221dee7c8f9734113df3b5394144258f429' "$RUNNER_TEMP/check"
+            "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
+            grep -F "package: name='com.jabrahundo.onupowerhouse'" "$RUNNER_TEMP/manifest"
+            grep -F "application-label:'ONU Power House'" "$RUNNER_TEMP/manifest"
+          done

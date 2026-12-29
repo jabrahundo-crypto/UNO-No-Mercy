@@ -2,6 +2,12 @@
 
 A mobile card battle for 2–4 players. Six cards, four animal clans, a charge meter and one goal. Empty your hand before a rival lands a knockout.
 
+## Android download
+
+**[ONU Power House 1.0.0 · Android APK](https://github.com/jabrahundo-crypto/UNO-No-Mercy/raw/refs/heads/main/downloads/ONUPowerHouse-1.0.0.apk)**
+
+Install the signed download above on each phone. The Android build workflow produces disposable test builds for developers. For future updates use only the original release signing key.
+
 ## ফোনে খেলুন
 
 - **অফলাইনে খেলুন** বেছে নিন। আপনিসহ ২, ৩ বা ৪ জন নির্ধারণ করে ম্যাচ শুরু করুন। হোমে ফিরে এলে অসমাপ্ত অফলাইন ম্যাচ সেভ থাকে।
