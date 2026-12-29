@@ -57,6 +57,9 @@ test('seeded complete matches with 2, 3 and 4 seats conserve every card',()=>{
       assert.equal(s.draw.length+s.pile.length+s.players.reduce((n,p)=>n+p.hand.length,0),total);
     }
     assert.notEqual(s.winner,-1,'seed '+seed);
+    const opponents=s.players.filter((_,k)=>k!==s.winner);
+    const expected=30+opponents.reduce((sum,p)=>sum+(p.out?22:p.hand.length),0);
+    assert.equal(s.points,expected,'score seed '+seed);
     const all=[...s.draw,...s.pile,...s.players.flatMap(p=>p.hand)];
     assert.equal(new Set(all.map(c=>c.id)).size,total);
   }
@@ -75,4 +78,72 @@ test('accept real private snapshots and reject modified card or score fields',()
   v.players[0].count=6;
   v.players[2].hand[0]={kind:'nova',clan:4,id:0};
   assert.equal(G.validView(v,2,3),false);
+});
+test('last survivor scores only defeated opponents, including the two-seat case',()=>{
+  for(const n of [2,3,4]){
+    const s=G.start(n,rng(15));
+    for(let j=0;j<n-1;j++) {
+      s.debt=G.LIMIT;
+      assert.equal(G.act(s,j,{type:'take',rev:s.revision}),true);
+    }
+    assert.equal(s.winner,n-1);
+    assert.equal(s.players[s.winner].hand.length,6);
+    assert.equal(s.points,30+(n-1)*22);
+  }
+});
+test('Table games for 2–4 seats finish with conserved cards and opponent-only scoring',()=>{
+  const total=G.tableDeck().length;
+  for(let seed=1;seed<=3000;seed++) {
+    const r=rng(seed),n=2+seed%3,s=G.startTable(n,r);
+    assert.ok(s.players.every(p=>p.hand.length===7));
+    while(s.winner<0 && s.revision<1500) {
+      assert.equal(s.players[s.turn].out,false);
+      const a=G.choose(s,r);
+      assert.ok(G.act(s,s.turn,a,r));
+      assert.equal(s.draw.length+s.pile.length+s.players.reduce((n,p)=>n+p.hand.length,0),total);
+      if(seed<=60) assert.ok(G.validState(s,n));
+    }
+    assert.ok(s.winner>=0,'seed '+seed);
+    assert.ok(G.validState(s,n));
+    assert.equal(s.points,30+s.players.reduce((n,p,k)=>k===s.winner?n:n+(p.out?25:p.hand.length),0));
+  }
+});
+test('Stack by last value, reject downgrade and reverse a penalty in a duel',()=>{
+  const s=G.startTable(4);
+  const add=(k,kind,clan)=>s.players[k].hand.unshift({id:400+k,kind,clan});
+  add(0,'quad',s.clan);add(1,'six',4);add(2,'quad',1);add(3,'ten',4);
+  const put=()=>G.act(s,s.turn,{type:'play',id:400+s.turn,rev:s.revision,clan:0});
+  assert.ok(put()&&put());assert.equal(s.debt,10);
+  const prior=JSON.stringify(s);assert.equal(put(),false);assert.equal(JSON.stringify(s),prior);
+  s.players[2].hand[0].kind='six';assert.ok(put()&&put());assert.equal(s.debt,26);
+  assert.ok(G.act(s,0,{type:'take',rev:4}));assert.ok(s.players[0].out);
+  const d=G.startTable(2);
+  d.players[0].hand.unshift({id:402,kind:'turnFour',clan:4});
+  assert.ok(G.act(d,0,{type:'play',rev:0,id:402,clan:1}));
+  assert.equal(d.direction,-1);assert.equal(d.turn,0);assert.equal(d.debt,4);
+});
+test('Draw until playable, hide drawn ID, rotate and swap hands, discard a whole color',()=>{
+  const s=G.startTable(3);
+  s.clan=0;s.pile=[{kind:'6',clan:0,id:300}];
+  const card=(kind,clan,id)=>({kind,clan,id});
+  s.players[0].hand=[card('5',1,301)];
+  s.draw.push(card('7',0,302),card('8',2,303));
+  assert.ok(G.act(s,0,{type:'take',rev:0}));
+  assert.equal(s.last.n,2);assert.equal(s.turn,0);
+  assert.equal(G.view(s,1).drawn,null);
+  assert.equal(G.act(s,0,{type:'play',id:302,target:0,rev:1}),false);
+  assert.ok(G.act(s,0,{type:'play',id:302,target:1,rev:1}));
+  assert.equal(s.players[1].hand.length,2);
+  const h=s.players[2].hand;play(s,'0');assert.equal(s.players[0].hand,h);
+  s.players[2].hand=[card('double',s.clan,310),card('skip',s.clan,311)];
+  play(s,'discard');assert.equal(s.last.n,2);assert.equal(s.winner,2);
+});
+test('Roulette assigns the next player the choice and includes ignored wilds in the draw',()=>{
+  const s=G.startTable(3);
+  s.players[0].hand.unshift({id:400,clan:4,kind:'roulette'});
+  assert.ok(G.act(s,0,{type:'play',rev:0,id:400}));assert.equal(s.turn,1);
+  assert.equal(G.act(s,1,{type:'take',rev:1}),false);
+  s.draw.push({clan:3,kind:'2'},{clan:4,kind:'ten'},{clan:1,kind:'skip'});
+  assert.ok(G.act(s,1,{type:'color',clan:3,rev:1}));
+  assert.equal(s.last.n,3);assert.equal(s.clan,3);assert.equal(s.turn,2);
 });

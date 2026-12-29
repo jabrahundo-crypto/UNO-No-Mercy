@@ -35,6 +35,10 @@ async def test():
         await p.locator('form .cta').click()
         await p.reload()
         assert await p.locator('.profile strong').inner_text()=='রানা'
+        await click(p,'powers')
+        assert await p.locator('.guide .printed').count()==12
+        await p.screenshot(path='out/screens/cards.png')
+        await click(p,'close')
         for w,h in [(320,568),(360,640),(390,844),(412,915),(844,390),(640,360),(568,320)]:
             await p.set_viewport_size({'width':w,'height':h})
             await check(p,['.head','.menu button','.nav','.crest','.fan .sample:nth-child(3)'])
@@ -43,7 +47,7 @@ async def test():
             await click(p,'size4')
             await click(p,'start')
             await check(p,['.head','#opponents','#top','#pile','.status','#self','#control','.card'])
-            assert await p.locator('.player').count()==3 and await p.locator('.card').count()==6
+            assert await p.locator('.player').count()==3 and await p.locator('.card').count()==7
             if w in (390,844): await p.screenshot(path=f'out/screens/play-{w}.png')
             await click(p,'leave')
             await click(p,'home')
@@ -92,10 +96,22 @@ async def test():
         await p.locator('.player[data-live="off"]').wait_for()
         assert await p.evaluate('!online.inputs.has(1)')
         print('PASS UI invite, Bengali chat, mic and pause')
+        await click(p,'close')
+        await click(p,'leave')
+        await click(p,'exit')
+        await p.locator('.home').wait_for()
+        await g.wait_for_function('online.host && online.lead===1 && !online.local')
+        print('PASS UI match exit delegates control to the second phone')
         await g.close()
         await p.close()
         q=await device(390,844)
         assert await q.evaluate("isNewer('v1.10.0') && !isNewer('1.0.0') && !isNewer('v9-beta')")
+        await q.unroute('https://api.github.com/**')
+        bad={'tag_name':'v1.2.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.2.0/ONUPowerHouse-1.0.0.apk")]}
+        await q.route('https://api.github.com/**',lambda r:r.fulfill(json=bad,headers={'Access-Control-Allow-Origin':'*'}))
+        await q.evaluate("checkUpdate()")
+        await q.wait_for_function("!checking")
+        assert await q.evaluate("!latest && !document.querySelector('#sheet a')")
         await q.unroute('https://api.github.com/**')
         url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.2.0/ONUPowerHouse-1.2.0.apk'
         data={'tag_name':'v1.2.0','assets':[dict(name='ONUPowerHouse-1.2.0.apk',browser_download_url=url)]}

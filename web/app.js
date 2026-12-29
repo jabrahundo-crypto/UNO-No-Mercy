@@ -78,7 +78,7 @@ function showUpdate(){
   openPanel('update','নতুন আপডেট এসেছে','<div class="stack"><p>ONU Power House '+esc(latest.version)+' ডাউনলোড করে ইনস্টল করুন।</p>'+downloadLink()+'<button class="soft" data-do="close">পরে দেখব</button></div>');
 }
 function isNewer(tag){
-  if(!/^v?\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tag)) return false;
+  if(typeof tag!=='string' || !/^v?\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tag)) return false;
   const a=tag.replace(/^v/,'').split('.').map(Number), b=BUILD.version.split('.').map(Number);
   for(let i=0;i<3;i++) if(a[i]!==b[i]) return a[i]>b[i];
   return false;
@@ -93,7 +93,8 @@ async function checkUpdate() {
     const res=await fetch('https://api.github.com/repos/jabrahundo-crypto/UNO-No-Mercy/releases/latest',{signal:controller.signal,credentials:'omit',cache:'no-store'});
     if(!res.ok && res.status!==404) throw Error();
     const r=res.ok?await res.json():{};
-    const asset=r.assets?.find(x=>/^ONUPowerHouse-[0-9.]+\.apk$/.test(x.name) &&
+    const version=String(r.tag_name||'').replace(/^v/,'');
+    const asset=r.assets?.find(x=>x.name==='ONUPowerHouse-'+version+'.apk' &&
       x.browser_download_url===releaseBase+'download/'+r.tag_name+'/'+x.name);
     if(asset && isNewer(r.tag_name) && !r.draft && !r.prerelease) {
       latest={version:r.tag_name,url:asset.browser_download_url};
@@ -102,7 +103,8 @@ async function checkUpdate() {
       showUpdate();
     } else {
       latest=null;
-      updateNote='নতুন আপডেট প্রকাশিত হয়নি।';
+      document.querySelector('[data-do=settings]')?.classList.remove('dot');
+      updateNote=isNewer(r.tag_name)&&!r.prerelease&&!r.draft ? 'আপডেটের সঙ্গে সঠিক APK মেলেনি। পরে আবার দেখুন।' : 'নতুন আপডেট প্রকাশিত হয়নি।';
     }
   }catch{updateNote='এখন আপডেট চেক করা যায়নি। আবার চেষ্টা করুন।';}
   finally{clearTimeout(timer);checking=false;if(panel==='settings') settings();}
@@ -119,7 +121,18 @@ function profile(){
     opt.name=name;opt.avatar=+$('.picked').dataset.avatar;save();home();
   };
 }
+const isTable=()=>!game || game.mode==='table';
+const rankOf=c=>isTable()?tableTitle(c):title(c);
+const paint=c=>isTable()?tableFace(c):face(c);
+const interrupted=()=>online?.recovering || online?.departing;
 function rules(){
+  if(isTable()) return openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
+    '<p><b class="gold">শুরু ও জয়</b><br>শুরুতে ৭টি কার্ড। আগে হাত খালি করুন। হাতে ২৫টি কার্ড জমলে বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
+    '<p><b class="gold">চাল দিন</b><br>মাঝের কার্ডের রং, নম্বর বা চিহ্ন মেলান। কার্ডে চাপলে তার কাজ দেখবেন। ওপরে টেনে খেলুন। মিল না থাকলে ডেক চাপুন। খেলার মতো কার্ড পাওয়া পর্যন্ত কার্ড উঠবে। তারপর নতুন কার্ডটি খেলুন।</p>'+
+    '<p><b class="gold">আক্রমণ</b><br>শেষ + কার্ডের সমান বা বড় + খেলুন। যেমন +৪ ও +৬ মিলে ১০। এবার +৬ বা +১০ দিয়ে বাড়ান অথবা ১০টি কার্ড নিয়ে পালা ছাড়ুন।</p>'+
+    '<p><b class="gold">হাত বদল</b><br>৭ খেললে একজনের সঙ্গে হাত বদল করুন। ০ খেললে সবাই পরের জনকে হাত দেবেন। শেষ কার্ড খেললেই জয়। একটি কার্ড বাকি থাকলে গেম নিজেই ONU দেখায়।</p>'+
+    '<p>জয়ের জন্য ৩০ পয়েন্ট। প্রতিপক্ষের প্রতি কার্ডে ১ ও বাদ পড়া প্রতিজনের জন্য ২৫ পয়েন্ট যোগ হয়।</p>'+
+    cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
   openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
     '<p><b class="gold">জিতবেন যেভাবে</b><br>শুরুতে সবার ৬টি কার্ড। আগে হাত খালি করুন। হাতে ২২টি কার্ড জমলে আপনি বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
     '<p><b class="gold">চাল দিন</b><br>মাঝের কার্ডের সঙ্গে প্রাণী, নম্বর বা চিহ্ন মেলান। Wild দিয়ে দল বেছে নিন। কার্ডে চাপলে ক্ষমতা দেখবেন। ওপরে সোয়াইপ করলে চাল যাবে। হাত দেখতে বাঁ–ডানে টানুন।</p>'+
@@ -129,6 +142,11 @@ function rules(){
     cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
 }
 function powers(){
+  if(isTable()) return openPanel('powers','পাওয়ার কার্ড','<div class="stack guide">'+
+    ['turnFour','six','ten','roulette','double','quad','skip','reverse','again','discard','7','0'].map((kind,i)=>{
+      const c={kind,clan:i<4?4:[3,2,0,1][i%4]};
+      return '<div class="row">'+printBadge(c.clan,kind)+'<div><h3>'+tableTitle(c)+'</h3><p>'+tableHint(c)+'</p></div></div>';
+    }).join('')+'</div>');
   const kinds=['nova','blast','fang','surge','spark','mirror','freeze','sweep','shift','flip'];
   openPanel('powers','পাওয়ার কার্ড','<div class="stack guide">'+kinds.map((kind,i)=>{
     const c={kind,clan:['nova','shift'].includes(kind)?4:(i+1)%4};
@@ -146,7 +164,7 @@ function offline(){
 }
 function beginOffline(restore=false) {
   hide();epoch++;final=false;
-  seat=0;game=restore?resume:Arena.start(count);
+  seat=0;game=restore?resume:Arena.startTable(count);
   count=game.players.length;
   people=game.players.map((p,i)=>i?{name:['','Nova','Blaze','Echo'][i],avatar:(i+opt.avatar)%4,bot:true}:{name:opt.name,avatar:opt.avatar});
   mount();
@@ -156,7 +174,7 @@ function connect(){
   openPanel('connect','অনলাইনে খেলুন','<div class="stack">'+
     cta('create','Create Room','add')+'<form id="join" class="row"><input id="code" placeholder="Room code" maxlength="9" autocomplete="off" autocorrect="off" autocapitalize="characters" aria-label="রুম কোড"><button class="soft">Join Room</button></form>'+
     cta('quick','Quick Match','world','violet')+
-    '<p class="small">কোড শুধু বন্ধুদের দিন। রুম তৈরি করলে খেলা শেষ হওয়া পর্যন্ত গেমটি খোলা রাখুন।</p><p class="small">অনলাইন খেলায় PeerServer ও WebRTC ব্যবহার হয়। অন্য খেলোয়াড়ের কাছে আপনার IP দেখা যেতে পারে। মাইক শুরুতে বন্ধ থাকে।</p></div>');
+    '<p class="small">কোড শুধু বন্ধুদের দিন। সবার একই ভার্সন লাগবে। নেট চলে গেলে অ্যাপ খোলা রাখুন। হোস্ট বদলাতে ম্যাচ থেকে বের হওয়ার বাটন ব্যবহার করুন।</p><p class="small">অনলাইন খেলায় PeerServer ও WebRTC ব্যবহার হয়। অন্য খেলোয়াড়ের কাছে আপনার IP দেখা যেতে পারে। মাইক শুরুতে বন্ধ থাকে।</p></div>');
   $('#join').onsubmit=e=>{
     e.preventDefault();
     const invite=$('#code').value.toUpperCase().replace(/[\s-]/g,'');
@@ -206,12 +224,12 @@ function lobby(){
 }
 function mount() {
   scene='arena';seen='';selected=null;charged=false;
-  app.innerHTML='<div class="arena"><header class="between head">'+
+  app.innerHTML='<div class="arena '+(isTable()?'table-mode':'')+'"><header class="between head">'+
     button('leave','back','ম্যাচ থেকে বের হন')+
     '<div class="gamelabel"><b>ONU</b> POWER HOUSE</div><div class="tools" id="actions"></div></header>'+
     '<div class="squad" id="opponents"></div>'+
     '<div class="table"><div class="orbit"></div><div class="packs">'+
-    '<button id="pile" data-do="draw" aria-label="কার্ড নিন"><span class="backface">'+icon('bolt')+'</span><b id="cost"></b></button>'+
+    '<button id="pile" data-do="draw" aria-label="কার্ড নিন"><span class="backface">'+(isTable()?packLogo:icon('bolt'))+'</span><b id="cost"></b></button>'+
     '<div id="top"></div></div><div id="clan"></div></div>'+
     '<div class="status" role="status" aria-live="polite"></div>'+
     '<div class="between self" id="self"></div>'+
@@ -235,48 +253,58 @@ function players(){
     const v=s.players[i], n=v.count??v.hand.length;
     return '<div data-live="'+(p.mic?'on':'off')+'" class="player '+(v.out?'out':i===s.turn?'current':'')+'"><div class="unit" data-unit="'+i+'">'+portrait(p.avatar)+
       '<span class="total">'+(v.out?'×':bn(n))+'</span></div><strong>'+esc(p.name)+'</strong>'+
-      '<small>'+(v.out?'বাদ':(p.bot?'AI · ':'')+(p.mic?'● ':'')+bn(v.charge)+'/৩ ⚡')+'</small></div>';
+      '<small>'+(v.out?'বাদ':p.away?'সংযোগ নেই':(p.mic?'● ':'')+
+      (p.bot?'AI ':online?.lead===i?'Host ':'')+(isTable()?(n===1?'ONU!':i===s.turn?'চাল দিচ্ছেন':''):bn(v.charge)+'/৩ ⚡'))+'</small></div>';
   }).join('');
   const me=s.players[seat];
+  if(isTable()){
+    $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২৫</small></b></div>'+
+      '<small class="gold">'+(me.hand.length===1?'ONU!':online?.host?'Host':'')+'</small>'+
+      (online?'<button class="soft" data-do="rules">নিয়ম</button>':'<small>হাত দেখতে পাশে টানুন</small>');
+    return;
+  }
   $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২২</small></b></div><div class="powerline">'+icon('bolt')+
     [0,1,2].map(i=>'<i class="'+(i<me.charge?'lit':'')+'"></i>').join('')+
     '<button class="soft '+(charged?'on':'')+'" data-do="charge" '+(Arena.full(s,seat)&&myTurn()?'':'disabled')+'>'+(s.debt?'ঢাল':charged?'বুস্ট ✓':'বুস্ট')+'</button></div>';
 }
-function myTurn(){return game && game.turn===seat && game.winner<0;}
+function myTurn(){return !interrupted() && game && game.turn===seat && game.winner<0;}
 function hand(){return game.players[seat].hand;}
 function playable(c){return myTurn() && (charged || Arena.legal(game,c));}
 function moveText(){
   const s=game, a=s.last;
-  if(!a) return 'প্রাণী, নম্বর বা চিহ্ন মেলান';
+  if(!a) return isTable()?'রং, নম্বর বা চিহ্ন মেলান':'প্রাণী, নম্বর বা চিহ্ন মেলান';
   const name=a.by===seat?'আপনি':people[a.by].name;
   if(a.out) return name+' বাদ পড়েছেন';
+  if(a.type==='color') return name+' · '+colors[s.clan]+' · '+bn(a.n)+'টি নিয়েছেন';
   if(a.type==='take') return name+' '+bn(a.n)+'টি কার্ড নিয়েছেন';
   if(a.type==='shield') return name+' ঢাল দিয়ে আক্রমণ ঠেকিয়েছেন';
-  return name+' · '+title(Arena.top(s))+(a.boost?' +৩':'')+(a.n?' · আরও '+bn(a.n)+'টি':'');
+  return name+' · '+rankOf(Arena.top(s))+(a.boost?' +৩':'')+(a.n?' · আরও '+bn(a.n)+'টি':'');
 }
 function refresh(){
   const s=game;
   toolbar();players();
-  const key=epoch+'-'+s.revision;
+  const key=epoch+'-'+s.revision+'-'+!!interrupted();
   if(seen===key)return;
   const first=!seen;
   seen=key;
   charged=false;selected=null;
   if(!first && s.last) fx(Arena.power(Arena.top(s)));
-  if(panel==='wild') hide();
+  if(['wild','swap','roulette'].includes(panel)) hide();
   const c=Arena.top(s);
-  $('#top').innerHTML=face(c);
+  $('#top').innerHTML=paint(c);
   $('#top').className=!first && s.last?.type==='play'?'land':'';
   if(!first && s.last?.type==='play' && !opt.light) {
     $('#top').animate([{transform:'translateY('+(s.last.by===seat?'52':'-48')+'px) scale(.8) rotate(-12deg)'},{transform:'rotate(4deg)'}],{duration:215,easing:'ease-out'});
   }
-  $('#cost').textContent=s.debt?'+'+bn(s.debt):'কার্ড নিন';
-  $('#pile').disabled=!myTurn();
-  $('#clan').innerHTML='<span class="tag c'+s.clan+'">'+icon('flip',s.direction<0?'rev':'')+clans[s.clan]+'</span>';
+  $('#cost').textContent=s.debt?'+'+bn(s.debt):myTurn() && Arena.canTake(s)?'কার্ড নিন':'ডেক';
+  $('#pile').disabled=!myTurn() || !Arena.canTake(s);
+  $('#clan').innerHTML='<span class="tag '+(isTable()?'hue':'c')+s.clan+'">'+icon('flip',s.direction<0?'rev':'')+(s.roulette?'রং বাছাই':(isTable()?colors:clans)[s.clan])+'</span>';
   $('.status').innerHTML='<strong class="'+(myTurn()?'active':'')+'">'+
     (s.players[seat].out?'আপনি দর্শক':myTurn()?'আপনার চাল':esc(people[s.turn].name)+' এর চাল')+
     (s.debt?' <span class="red">+'+bn(s.debt)+' আক্রমণ</span>':'')+'</strong><small>'+esc(moveText())+'</small>';
+  if(interrupted()) $('.status').innerHTML='<strong class="gold">'+(online.departing?'হোস্ট বদল হচ্ছে…':'আবার সংযোগ হচ্ছে…')+'</strong><small>অ্যাপ খোলা রাখুন</small>';
   renderHand();
+  if(s.roulette && myTurn() && !panel) chooseColor(true);
   if(!online) {
     resume=s.winner<0?s:null;store('onu-offline-v1',resume);
     schedule();
@@ -307,8 +335,8 @@ function renderHand(){
   const ids=hand().map(c=>c.id).join(',');
   if(spread.dataset.ids!==ids) {
     spread.dataset.ids=ids;
-    spread.innerHTML=hand().map(c=>'<button data-card="'+c.id+'" class="card" aria-label="'+esc(clans[c.clan]+' '+title(c))+'">'+face(c)+'</button>').join('');
-    rail.scrollLeft=old;
+    spread.innerHTML=hand().map(c=>'<button data-card="'+c.id+'" class="card" aria-label="'+esc(isTable()?tableTitle(c):clans[c.clan]+' '+title(c))+'">'+paint(c)+'</button>').join('');
+    rail.scrollLeft=game.drawn!=null?rail.scrollWidth:old;
   }
   all('[data-card]').forEach((el,i)=>{
     const c=hand()[i];
@@ -323,6 +351,16 @@ function control(){
   const c=hand().find(x=>x.id===selected);
   const ok=playable(c) && c;
   const can=hand().some(playable);
+  if(isTable()){
+    const hint=interrupted()?'সংযোগের জন্য অপেক্ষা করুন':game.roulette && myTurn()?'যে রং ওঠা পর্যন্ত কার্ড নেবেন':c?tableHint(c):
+      !myTurn()?'কার্ডে চাপলে তার কাজ দেখবেন':game.drawn!=null?'নতুন কার্ডটি খেলুন':
+      game.debt?(can?'সমান বা বড় + কার্ড খেলুন':'আক্রমণের কার্ড নিন'):
+      can?'চাল দিতে কার্ড ওপরে টানুন':'মিল নেই। ডেক থেকে কার্ড নিন।';
+    $('#control').innerHTML='<div class="hint">'+esc(hint)+'</div>'+
+      (myTurn() && game.roulette?cta('roulette','রং বাছুন','shift'):ok?cta('play','চাল দিন','bolt'):
+       myTurn() && Arena.canTake(game)?cta('draw',game.debt?bn(game.debt)+'টি নিন':'কার্ড নিন','cards',can?'violet':''):'');
+    return;
+  }
   const text=c?info(c):!myTurn()?'কার্ডে চাপলে ক্ষমতা দেখবেন':charged?'কার্ড বাছুন · আক্রমণে +৩':!can?(Arena.full(game,seat)?'চার্জ ব্যবহার করতে পারেন।':'মিল নেই। কার্ড নিন।'):game.debt?'আক্রমণ বাড়ান বা ফেরত দিন':'চাল দিতে কার্ড ওপরে টানুন';
   $('#control').innerHTML='<div class="hint">'+esc(text)+'</div>'+
     (ok?cta('play','চাল দিন','bolt'):myTurn()?cta('draw',bn(game.debt||1)+'টি নিন','cards',can?'violet':''):'');
@@ -339,24 +377,38 @@ function pick(id,send=false){
   selected=id===selected?null:id;
   renderHand();
 }
-function decide(clan){
+function chooseColor(roulette=false){
+  openPanel(roulette?'roulette':'wild',roulette?'কোন রং তুলবেন?':'পরের রং বেছে নিন',
+    '<div class="seats">'+colors.slice(0,4).map((n,i)=>
+      '<button class="choice choose-color hue'+i+'" data-do="'+(roulette?'roll':'clan')+i+'"><i></i>'+n+'</button>').join('')+'</div>');
+}
+function decide(clan,target){
   const c=hand().find(x=>x.id===selected);
   if(!c || !playable(c))return;
-  if(c.clan===4 && clan===undefined) {
+  if(isTable() && c.kind==='7' && hand().length>1 && target===undefined){
+    openPanel('swap','কার সঙ্গে হাত বদলাবেন?','<div class="stack">'+people.map((p,i)=>{
+      const q=game.players[i];
+      return i===seat || q.out?'':'<button class="choice" data-do="swap'+i+'">'+portrait(p.avatar)+esc(p.name)+' · '+bn(q.count??q.hand.length)+'টি</button>';
+    }).join('')+'</div>');return;
+  }
+  if(c.clan===4 && clan===undefined && c.kind!=='roulette') {
+    if(isTable())return chooseColor();
     openPanel('wild','পরের দল বেছে নিন','<div class="seats">'+clans.slice(0,4).map((n,i)=>
       '<button class="choice" data-do="clan'+i+'">'+portrait(i)+n+'</button>').join('')+'</div>');
     return;
   }
   hide();
-  action({type:'play',id:c.id,boost:charged,clan});
+  action({type:'play',id:c.id,boost:charged,clan,target});
 }
-let pending=false;
+let pending='';
 function action(a) {
-  if(!myTurn()||pending) return;
+  if(!myTurn()) return;
   a.rev=game.revision;
   if(online){
-    pending=true;online.play(a);
-    setTimeout(()=>pending=false,210);
+    const token=epoch+'-'+a.rev;
+    if(pending===token) return;
+    pending=token;online.play(a);
+    setTimeout(()=>{if(pending===token)pending='';},350);
   } else if(Arena.act(game,seat,a)) refresh();
 }
 function swipe() {
@@ -418,7 +470,7 @@ function openChat(){
     if(!text)return;
     if(Date.now()-sent<600)return toast('একটু পরে পাঠান।');
     sent=Date.now();
-    online.send({t:'say',text});$('#msg').value='';
+    if(online.send({t:'say',text})) $('#msg').value='';else toast('সংযোগ ফিরলে আবার পাঠান।');
   };
 }
 function voices(){
@@ -454,7 +506,7 @@ function monitor(){
   },145);
 }
 window.pauseVoice=()=>{
-  if(online?.local) online.microphone(false);
+  if(online?.local || online?.starting) online.microphone(false);
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){pauseVoice();clearTimeout(aiTimer);}
@@ -463,10 +515,11 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',()=>online?.close());
 function leave(){
   openPanel('leave',online?'ম্যাচ ছাড়বেন?':'ম্যাচ বিরতি','<div class="stack"><p>'+
-    (online?(online.host?'আপনি হোস্ট। বের হলে সবার খেলা শেষ হবে।':'বের হলে আপনার জায়গায় AI খেলবে।'):'আপনার ম্যাচ সেভ করা আছে। পরে আবার খেলতে পারবেন।')+
-    '</p>'+cta('close','খেলায় ফিরুন','flip')+'<button class="soft" data-do="home">হোমে ফিরুন</button></div>');
+    (online?(online.host?'বের হলে সংযুক্ত একজনকে হোস্ট করার চেষ্টা হবে। আপনার হয়ে AI খেলবে।':'বের হলে আপনার জায়গায় AI খেলবে।'):'আপনার ম্যাচ সেভ করা আছে। পরে আবার খেলতে পারবেন।')+
+    '</p>'+cta('close','খেলায় ফিরুন','flip')+'<button class="soft" data-do="'+(online?'exit':'home')+'">হোমে ফিরুন</button></div>');
 }
 window.goBack=()=>{
+  if(online?.departing)return true;
   if(panel==='won') home();
   else if(panel){hide();schedule();}
   else if(scene==='arena')leave();
@@ -485,6 +538,11 @@ document.addEventListener('click',async e=>{
   unlock();
   if(k!=='sound')fx();
   if(k==='close'){hide();schedule();}
+  else if(k==='exit'){
+    const r=online;
+    hide();if(r)await r.depart();
+    if(online===r) home();
+  }
   else if(k==='home')home();
   else if(k==='profile')profile();
   else if(k==='settings')settings();
@@ -511,6 +569,9 @@ document.addEventListener('click',async e=>{
   else if(k==='leave')leave();
   else if(k==='play')decide();
   else if(k.startsWith('clan'))decide(+k[4]);
+  else if(k==='roulette')chooseColor(true);
+  else if(k.startsWith('roll')){hide();action({type:'color',clan:+k[4]});}
+  else if(k.startsWith('swap'))decide(undefined,+k[4]);
   else if(k==='draw')action({type:'take'});
   else if(k==='charge'){
     if(game.debt)action({type:'shield'});
@@ -519,6 +580,7 @@ document.addEventListener('click',async e=>{
   else if(k==='chat')openChat();
   else if(k==='voices')voices();
   else if(k==='mic'){
+    if(interrupted()) return toast('সংযোগ ফিরলে মাইক চালু করুন।');
     if(online.people[seat].locked) return toast('হোস্ট মাইক বন্ধ রেখেছেন।');
     b.disabled=true;
     await online.microphone(!online.local);

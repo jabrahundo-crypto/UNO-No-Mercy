@@ -67,7 +67,77 @@ const splash=('<svg class="burst" viewBox="0 0 540 480" aria-hidden="true"><g tr
   Array.from({length:42},(_,i)=>'<path transform="rotate('+i*360/42+')" fill="'+['#7a64ff','#2d9dff','#ba71ff'][i%3]+'" opacity="'+(.08+i%4*.035)+'" d="M0 0L'+(i%2?7:14)+' -'+(142+i%5*32)+' -10 -'+(100+i%4*43)+'Z"/>').join('')+
   '</g><g fill="none" stroke-linejoin="miter" stroke="#957dff" stroke-width="4"><path d="M20 310l77-88-40 9L173 93M506 85l-89 145 70-48-77 90m-83 91 109-35-31 42 115-69"/></g>'+
   '<g fill="#ffe050"><path d="M38 153l48 18-7-22 74 64-52-19 9 23ZM420 135l12-47 10 19 35-44-33 78-8-16-24 35ZM99 288l-64 72 38-16-22 41 70-67-33 9Z"/></g></svg>');
+// Vector faces sized in card coordinates, including the exposed corner of a fanned hand.
+const colors=['হলুদ','নীল','লাল','সবুজ','ওয়াইল্ড'];
+const ink=['#ffc910','#087ee4','#f40d2b','#109539'];
+const tableNames={double:'Draw 2',quad:'Draw 4',six:'Wild Draw 6',ten:'Wild Draw 10',
+  turnFour:'Wild Reverse Draw 4',skip:'Skip',reverse:'Reverse',again:'Skip Everyone',
+  discard:'Discard All',roulette:'Color Roulette','7':'7 · Swap','0':'0 · Pass'};
+const tableHints={
+  '0':'খেলার দিকে প্রত্যেকে পরের জনকে নিজের হাত দেবেন।',
+  '7':'অন্য একজনকে বেছে নিয়ে হাত বদল করুন।',
+  double:'পরের জন ২টি কার্ড নেবেন অথবা +২ বা বেশি খেলবেন।',
+  quad:'পরের জন ৪টি কার্ড নেবেন অথবা +৪ বা বেশি খেলবেন।',
+  six:'রং বেছে নিন। পরের জনকে +৬ বা +১০ খেলতে হবে, নইলে কার্ড নিতে হবে।',
+  ten:'রং বেছে নিন। শুধু +১০ দিয়ে আক্রমণ বাড়ানো যায়।',
+  turnFour:'দিক উল্টে +৪ দিন। দুজনে খেললে আক্রমণ আপনার কাছেই ফিরবে।',
+  skip:'পরের জনের পালা বাদ যাবে।',reverse:'দিক উল্টে দিন। দুজনে খেললে আবার আপনার পালা।',
+  again:'সবাইকে বাদ দিয়ে আবার চাল দিন।',
+  discard:'এই রঙের বাকি সব কার্ড একসঙ্গে নামান।',
+  roulette:'পরের জন রং বাছবেন। সেই রং ওঠা পর্যন্ত সব কার্ড নেবেন এবং তাঁর পালা শেষ হবে।'
+};
+const tableTitle=c=>tableNames[c.kind]||colors[c.clan]+' '+c.kind;
+const tableHint=c=>tableHints[c.kind]||'একই রং বা নম্বরের ওপর খেলুন।';
+const stamp=(shape,x,y,scale=1,angle=0)=>'<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+scale+')">'+shape+'</g>';
+const block=(x,y,w,h,col='#fff')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+col+'" stroke="#090a10" stroke-width="2.9"/>';
+const lettering=(value,x,y,sz,weight,width)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-size="'+sz+'" stroke-width="'+weight+'" textLength="'+width+'" lengthAdjust="spacingAndGlyphs">'+value+'</text>';
+const arrowPair='<path d="M-27 5L-27-4Q-27-12-19-20L-8-31L-14-37L13-37L13-10L7-16L-17 8Q-23 13-27 5Z" transform="translate(4 2)"/>'+
+ '<path d="M-27 5L-27-4Q-27-12-19-20L-8-31L-14-37L13-37L13-10L7-16L-17 8Q-23 13-27 5Z" transform="rotate(180) translate(4 2)"/>';
+const roundArrow='<path d="M22 17A28 28 0 1 1 27-6L19-7L32 10L43-8L36-7A37 37 0 1 0 29 24Q33 19 28 16Q25 14 22 17Z" transform="translate(-3 0) scale(.91)"/>';
+const sad=(x,y,k,angle)=>stamp('<path d="M-19-15H19Q24-15 24-9L21 10Q20 14 13 14H6L0 19L-6 14H-15Q-21 14-22 8L-24-10Q-24-15-19-15Z" fill="'+ink[k]+'" stroke-width="2.5"/>'+
+  '<path d="M-6-6v2M6-6v2M-8 7Q0-3 8 7" stroke-width="3.1" fill="none"/>',x,y,1,angle);
+function symbolArt(k) {
+  switch(k) {
+    case 'reverse':return arrowPair;
+    case 'skip':return '<path fill-rule="evenodd" d="M0-33A33 33 0 1 1-.1-33ZM-19 10L10-19A22 22 0 0 0-19 10ZM19-10L-10 19A22 22 0 0 0 19-10Z"/>';
+    case 'again':return roundArrow;
+    case 'double':return block(-5,-34,28,43)+block(-24,-10,28,43);
+    case 'quad':return [[6,-44],[-10,-27],[6,-8],[-27,-8],[-10,8],[-27,9]].filter((_,i)=>[0,1,2,5].includes(i)).map(([x,y])=>block(x,y,23,35)).join('');
+    case 'turnFour':return [[8,-47,0],[-16,-22,1],[-36,9,3],[0,-2,2]].map(([x,y,c])=>block(x,y,28,41,ink[c])).join('')+stamp(arrowPair,0,1,.94);
+    case 'six':return [[3,-55,1],[20,-35,2],[-15,-36,0],[-33,-4,2],[5,-3,3],[-14,12,1]].map(([x,y,c])=>block(x,y,25,42,ink[c])).join('');
+    case 'ten':return [[5,-57,0],[-19,-43,1],[22,-41,3],[-33,-15,0],[-5,-25,4],[10,-9,1],[-34,19,2],[-19,3,3],[24,3,2],[-4,15,4]].map(([x,y,c])=>block(x,y,21,33,ink[c]||'#101019')+(c===4?stamp('<ellipse rx="7" ry="14" stroke="none" fill="#fff"/>',x+10,y+16,1,27):'')).join('');
+    case 'roulette':return sad(6,-30,0,8)+sad(17,-3,1,9)+sad(-18,-4,2,-11)+sad(-3,21,3,-4);
+    case 'discard':return [-26,-9,9,24].map((deg,i)=>stamp(block(-11,-16,22,32),-9+10*i,-23-Math.min(i,3-i)*4,1,deg)).join('')+
+      '<path d="M12-5Q12 3 0 10L0 6L-6 16L7 16L4 13Q17 5 16-5Z" fill="#101018" stroke="none"/>'+
+      [6,3,0].map(y=>stamp('<path d="M-6 14H21L13 32H-16Z" stroke-width="2"/>',-16,5+y)).join('');
+    default:return '';
+  }
+}
+const faces=new Map();
+function tableFace(c){
+  const k=c.kind,key=c.clan+'-'+k;
+  if(faces.has(key))return faces.get(key);
+  const num=Arena.isNumber(c),hit=Arena.power(c),wild=c.clan===4;
+  const symbol=symbolArt(k);
+  let corner=num?lettering(k,23,38,34,4,21):hit?lettering('+'+hit,k==='turnFour'?39:12+(hit===10?24:17),35,29,3.5,hit===10?48:34):stamp(symbol,24,26,k==='roulette'?.39:.415);
+  if(k==='turnFour') corner+=stamp(arrowPair,16,25,.26);
+  if(k==='6'||k==='9') corner+='<path d="M15 43H31" stroke="#101018" stroke-width="4"/><path d="M15 43H31" stroke="#fff" stroke-width="2"/>';
+  if(k==='0') corner+=stamp(roundArrow,22,48,.19);
+  if(k==='7') corner+='<path d="M12 46L17 41V44H28V41L33 46L28 51V48H17V51Z" stroke-width="1.5"/>';
+  const middle=num?lettering(k,60,121,92,9,53)+(k==='6'||k==='9'?'<path d="M42 130H78" stroke-width="9"/><path d="M42 130H78" stroke="#fff" stroke-width="3"/>':''):stamp(symbol,60,90);
+  const svg='<span class="printed hue'+c.clan+'" aria-hidden="true"><svg viewBox="0 0 120 182" preserveAspectRatio="none">'+
+    '<ellipse cx="60" cy="91" rx="44" ry="84" transform="rotate(31 60 91)" fill="'+(wild?'#faf9ff':'none')+'" stroke="'+(wild?'none':'#100e13')+'" stroke-width="5.4"/>'+
+    '<g stroke="#090a10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="white" font-family="Arial, sans-serif" font-weight="1000" style="paint-order:stroke fill">'+
+    '<g class="emboss">'+middle+'</g>'+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g></svg></span>';
+  faces.set(key,svg);return svg;
+}
+const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
+
 function hero() {
   return '<div class="hero">'+splash+'<div class="crest">'+logo+'</div><div class="fan">'+
-    badge(1,'fang')+badge(2,'blast')+badge(0,'nova')+'</div></div>';
+    printBadge(1,'reverse')+printBadge(2,'quad')+printBadge(4,'ten')+'</div></div>';
 }
+const packLogo='<svg viewBox="0 0 116 82" aria-hidden="true"><g font-family="Arial,sans-serif" font-weight="1000" text-anchor="middle" stroke-linejoin="round" style="paint-order:stroke fill">'+
+ '<text x="58" y="46" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#131118" stroke="#fff" stroke-width="8">ONU</text>'+
+ '<text x="58" y="43" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#ffdc3e" stroke="#111018" stroke-width="5">ONU</text>'+
+ '<rect x="4" y="51" width="108" height="23" rx="3" fill="#100f17"/><text x="58" y="68" font-size="17" textLength="100" lengthAdjust="spacingAndGlyphs" fill="white" stroke="#fff" stroke-width="1">POWER HOUSE</text></g></svg>';

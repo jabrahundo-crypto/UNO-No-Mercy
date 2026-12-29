@@ -6,9 +6,9 @@
   const MAX_CHARGE = 3;
   const numbers = ['1','2','3','4','5','6','7','8'];
   const hit = { spark: 3, surge: 5, fang: 7, blast: 9, nova: 12 };
-  const isNumber = card => numbers.includes(card.kind);
+  const isNumber = card => /^[0-9]$/.test(card.kind);
   const top = state => state.pile[state.pile.length - 1];
-  const power = card => hit[card.kind] || 0;
+  const power = card => hit[card.kind] || tablePowers[card.kind] || 0;
   function shuffle(cards, random) {
     for (let i = cards.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
@@ -37,6 +37,128 @@
     return {draw, pile, players, turn:0, direction:1, clan:pile[0].clan,
             debt:0, winner:-1, revision:0, last:null, points:0};
   }
+  // The Table deck uses its own IDs so saved Power games keep their identities.
+  const TABLE_LIMIT=25;
+  const tablePowers={double:2,quad:4,turnFour:4,six:6,ten:10};
+  function tableDeck(){
+    const cards=[];
+    const add=(clan,kind)=>cards.push({id:120+cards.length,clan,kind});
+    for(let k=0;k<4;k++){
+      for(let n=0;n<10;n++){add(k,String(n));add(k,String(n));}
+      for(const kind of ['double','quad','reverse','skip','again','discard']){
+        add(k,kind);add(k,kind);
+      }
+      for(const kind of ['turnFour','six','ten','roulette']) add(4,kind);
+    }
+    return cards;
+  }
+  function startTable(count,random=Math.random) {
+    if(![2,3,4].includes(count)) throw Error('Invalid seats');
+    const draw=shuffle(tableDeck(),random);
+    const pile=draw.splice(draw.findIndex(isNumber),1);
+    const players=Array.from({length:count},()=>({hand:draw.splice(-7),charge:0,out:false}));
+    return {mode:'table',draw,pile,players,turn:0,direction:1,clan:pile[0].clan,
+            debt:0,roulette:false,drawn:null,winner:-1,revision:0,last:null,points:0};
+  }
+  function tableLegal(s,c) {
+    if(s.roulette || (s.drawn!=null && s.drawn!==c.id)) return false;
+    if(s.debt) return power(c)>0 && power(c)>=power(top(s));
+    return c.clan===4 || c.clan===s.clan || c.kind===top(s).kind;
+  }
+  function canTake(s) {
+    return s.winner<0 && (s.mode!=='table' || (!s.roulette && (s.debt>0 ||
+      !s.players[s.turn].hand.some(c=>legal(s,c)))));
+  }
+  function tableAct(s,i,a,random) {
+    const p=s.players[i], last={by:i,type:a.type,n:0};
+    let again=false, skip=false;
+    const color=k=>[0,1,2,3].includes(k);
+    function draw(){
+      const c=drawOne(s,random);
+      last.n++;p.hand.push(c);
+      if(p.hand.length>=TABLE_LIMIT) {
+        p.out=true;last.out=true;
+        s.draw=shuffle(s.draw.concat(p.hand),random);p.hand=[];
+      }
+      return c;
+    }
+    if(s.roulette) {
+      if(a.type!=='color' || !color(a.clan)) return false;
+      s.clan=a.clan;s.roulette=false;
+      while(!p.out && draw().clan!==s.clan) {}
+    } else if(a.type==='take') {
+      if(!canTake(s)) return false;
+      if(s.debt) {
+        while(!p.out && last.n<s.debt) draw();
+        s.debt=0;
+      } else {
+        // Keep the turn for the drawn card, including its colour or seat prompt.
+        let c;
+        do {c=draw();} while(!p.out && !legal(s,c));
+        if(!p.out) {s.drawn=c.id;again=true;}
+      }
+    } else if(a.type==='play') {
+      const at=p.hand.findIndex(c=>c.id===a.id), c=p.hand[at];
+      if(!legal(s,c) || a.boost || (c.clan===4 && c.kind!=='roulette' && !color(a.clan))) return false;
+      const swap=c.kind==='7' && p.hand.length>1;
+      if(swap && (!Number.isInteger(a.target) || a.target===i || !s.players[a.target] || s.players[a.target].out)) return false;
+      s.drawn=null;
+      p.hand.splice(at,1);
+      if(c.kind!=='roulette') s.clan=c.clan===4?a.clan:c.clan;
+      const two=s.players.filter(x=>!x.out).length===2;
+      if(c.kind==='reverse' || c.kind==='turnFour') s.direction*=-1;
+      if(c.kind==='again' || (two && ['reverse','turnFour'].includes(c.kind))) again=true;
+      if(c.kind==='skip') skip=true;
+      if(c.kind==='discard'){
+        p.hand=p.hand.filter(x=>{
+          if(x.clan!==c.clan) return true;
+          s.pile.push(x);last.n++;return false;
+        });
+      }
+      s.pile.push(c);
+      s.debt+=power(c);
+      last.kind=c.kind;
+      if(p.hand.length) {
+        if(c.kind==='roulette') s.roulette=true;
+        if(swap) {
+          const q=s.players[a.target];
+          [p.hand,q.hand]=[q.hand,p.hand];last.target=a.target;
+        }
+        if(c.kind==='0'){
+          const before=s.players.map(x=>x.hand);
+          s.players.forEach((x,j)=>{if(!x.out)s.players[next(s,j)].hand=before[j];});
+        }
+      }
+    } else return false;
+    s.last=last;s.revision++;
+    if(!p.out && !p.hand.length) win(s,i);
+    else if(s.players.filter(x=>!x.out).length===1) win(s,next(s));
+    else if(!again) {s.turn=next(s);if(skip) s.turn=next(s);}
+    return true;
+  }
+  function tableChoose(s,random) {
+    const i=s.turn,p=s.players[i],rev=s.revision;
+    const counts=[0,1,2,3].map(k=>p.hand.filter(c=>c.clan===k).length);
+    const clan=counts.indexOf(Math.max(...counts));
+    if(s.roulette) return {type:'color',clan,rev};
+    const size=j=>s.players[j].count??s.players[j].hand.length;
+    let target=next(s);
+    s.players.forEach((q,j)=>{if(j!==i && !q.out && size(j)<size(target)) target=j;});
+    let best={type:'take',rev},score=-Infinity;
+    for(const c of p.hand) {
+      if(!legal(s,c)) continue;
+      let value=(counts[c.clan]||0)+random()*2;
+      if(c.kind==='discard') value+=counts[c.clan]*5;
+      if(c.kind==='7') value+=(p.hand.length-1-size(target))*3;
+      if(c.kind==='0') value-=p.hand.length<4?5:0;
+      if(['skip','again','reverse'].includes(c.kind)) value+=2;
+      if(c.kind==='turnFour' && s.players.filter(x=>!x.out).length===2) value-=10;
+      if(c.clan===4 && !s.debt) value-=4;
+      if(power(c)) value+=power(c)*(size(next(s))<=2?2:.4);
+      if(value>score) {best={type:'play',id:c.id,clan,target,rev};score=value;}
+    }
+    return best;
+  }
   function next(s, i = s.turn) {
     const n = s.players.length;
     for (let t = 0; t < n; t++) {
@@ -47,13 +169,14 @@
   }
   function legal(s,c) {
     if (!c || s.winner >= 0) return false;
+    if (s.mode==='table') return tableLegal(s,c);
     if (s.debt) return power(c) > 0 || c.kind === 'mirror';
     return c.clan === 4 || c.clan === s.clan || c.kind === top(s).kind;
   }
   function full(s,i) { return s.players[i].charge === MAX_CHARGE; }
   function win(s,i) {
     s.winner = i;
-    s.points = 30 + s.players.reduce((n,p) => n + (p.out ? LIMIT : p.hand.length),0);
+    s.points = 30 + s.players.reduce((n,p,k) => k === i ? n : n + (p.out ? (s.mode==='table'?TABLE_LIMIT:LIMIT) : p.hand.length),0);
     s.debt = 0;
   }
   function drawOne(s, random) {
@@ -70,6 +193,7 @@
     if (!a || !Number.isInteger(i) || i !== s.turn || a.rev !== s.revision || s.winner >= 0) return false;
     const p = s.players[i];
     if (!p || p.out) return false;
+    if(s.mode==='table') return tableAct(s,i,a,random);
     const last = {by:i, type:a.type, n:0};
     let skip = false;
     if (a.type === 'take') {
@@ -131,6 +255,7 @@
   }
   // The computer only uses its own hand and public counts.
   function choose(s,random = Math.random) {
+    if(s.mode==='table') return tableChoose(s,random);
     const i = s.turn, p = s.players[i], enemy = s.players[next(s)];
     const clanCounts = [0,1,2,3].map(k => p.hand.filter(x => x.clan === k).length);
     const clan = clanCounts.indexOf(Math.max(...clanCounts));
@@ -158,15 +283,16 @@
   }
   function view(s,i) {
     const {draw,pile,players,...publicState} = s;
+    if (s.mode==='table' && i!==s.turn) publicState.drawn=null;
     return {...publicState,pile:[top(s)],players:players.map((p,k)=>({
       count:p.hand.length, charge:p.charge, out:p.out, hand:k===i?p.hand:[]
     }))};
   }
   // Never let untrusted room data supply markup, addresses or new card types.
-  const canonical = deck();
+  const canonical = deck().concat(tableDeck());
   function validView(s,seat,count) {
     const int=(n,min,max)=>Number.isSafeInteger(n) && n>=min && n<=max;
-    const card=c=>!!c && int(c.id,0,canonical.length-1) &&
+    const card=c=>!!c && int(c.id,s.mode==='table'?120:0,s.mode==='table'?canonical.length-1:119) &&
       c.clan===canonical[c.id].clan && c.kind===canonical[c.id].kind;
     if (!s || !int(count,2,4) || !int(seat,0,count-1) ||
         !int(s.turn,0,count-1) || !int(s.winner,-1,count-1) ||
@@ -174,13 +300,28 @@
         !int(s.clan,0,3) || !int(s.debt,0,2000) || ![1,-1].includes(s.direction) ||
         !Array.isArray(s.pile) || s.pile.length!==1 || !card(top(s)) ||
         !Array.isArray(s.players) || s.players.length!==count) return false;
+    if(s.mode!=null && s.mode!=='table')return false;
+    if(s.mode==='table' && (typeof s.roulette!=='boolean' || (s.drawn!==null && (!int(s.drawn,120,canonical.length-1) ||
+       (seat===s.turn && !s.players[seat]?.hand?.some(c=>c.id===s.drawn)))) ||
+       (s.debt && !power(top(s))) || (s.roulette && top(s).kind!=='roulette'))) return false;
     if (s.last && (!int(s.last.by,0,count-1) || !int(s.last.n,0,2000) ||
-        !['take','shield','play'].includes(s.last.type))) return false;
+        !['take','shield','play','color'].includes(s.last.type))) return false;
     return s.players.every((p,i)=>p && int(p.charge,0,MAX_CHARGE) &&
-      typeof p.out==='boolean' && int(p.count,0,LIMIT-1) &&
+      typeof p.out==='boolean' && int(p.count,0,(s.mode==='table'?TABLE_LIMIT:LIMIT)-1) &&
       Array.isArray(p.hand) && p.hand.length===(i===seat?p.count:0) && p.hand.every(card));
   }
-  const api = {validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
+  function validState(s,count) {
+    try {
+      const table=s.mode==='table', start=table?120:0, total=table?canonical.length-120:120;
+      if(!Array.isArray(s.draw) || !Array.isArray(s.pile) || !s.pile.length ||
+        !s.players.every((p,i)=>validView(view(s,i),i,count) && (p.out?!p.hand.length:!!p.hand.length || i===s.winner))) return false;
+      const all=[...s.draw,...s.pile,...s.players.flatMap(p=>p.hand)];
+      return all.length===total && new Set(all.map(c=>c.id)).size===total && (s.winner>=0 || !s.players[s.turn].out) &&
+        all.every(c=>Number.isInteger(c.id) && c.id>=start && c.id<start+total &&
+          canonical[c.id].kind===c.kind && canonical[c.id].clan===c.clan);
+    } catch { return false; }
+  }
+  const api = {validState, TABLE_LIMIT, tableDeck, startTable, canTake, validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
   if (typeof module !== 'undefined') module.exports = api;
   else root.Arena = api;
 })(globalThis);
