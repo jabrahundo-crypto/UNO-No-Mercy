@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "com.unopowerhouse.game"
     compileSdk = 35
+    kotlinOptions { jvmTarget = "1.8" }
     defaultConfig {
         applicationId = "com.unopowerhouse.game"
         minSdk = 23
