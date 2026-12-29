@@ -53,14 +53,29 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           image="system-images;android-34;google_apis;x86_64"
           sdkmanager --install 'emulator' "$image" > "$RUNNER_TEMP/sdk-log"
-          echo no | avdmanager create avd --force --name onu --package "$image" --device pixel_4
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-test"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          dest="$ANDROID_AVD_HOME/onu.avd"
+          echo no | avdmanager create avd -f -n onu -k "$image" -p "$dest" -d pixel_4
+          test -f "$dest/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$dest" > "$ANDROID_AVD_HOME/onu.ini"
+          emulator -list-avds | grep -w onu
           if [ ! -w /dev/kvm ]; then
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm
           fi
-          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader_indirect -memory 2560 -no-metrics > "$RUNNER_TEMP/emu-log" 2>&1 &
+          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader_indirect -memory 2560 > "$RUNNER_TEMP/emu-log" 2>&1 &
+          emulator_pid=$!
           trap 'tail -40 "$RUNNER_TEMP/emu-log" && adb emu kill || true' EXIT
-          timeout 200 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb start-server
+          for n in $(seq 1 80); do
+            kill -0 "$emulator_pid" || exit 1
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
           adb shell wm size 720x1440
           adb shell wm density 300
