@@ -34,3 +34,54 @@ jobs:
             grep -F "package: name='com.jabrahundo.onupowerhouse'" "$RUNNER_TEMP/manifest"
             grep -F "application-label:'ONU Power House'" "$RUNNER_TEMP/manifest"
           done
+          apk=downloads/ONUPowerHouse-1.0.1.apk
+          echo 'e3423444de65a8cd5586336fb6586af94329a9b332cd5f3d51fd763ff30e0c2a  downloads/ONUPowerHouse-1.0.1.apk' | sha256sum -c -
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
+          grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10001' versionName='1.0.1'" "$RUNNER_TEMP/manifest"
+  upgrade:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Test signed ONU Power House 1.0.1 upgrade'
+    needs: verify-download
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install both releases on the same Android 14 emulator
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          sdkmanager --install 'emulator' "$image" > "$RUNNER_TEMP/sdk-log"
+          echo no | avdmanager create avd --force --name onu --package "$image" --device pixel_4
+          if [ ! -w /dev/kvm ]; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader_indirect -memory 2560 -no-metrics > "$RUNNER_TEMP/emu-log" 2>&1 &
+          trap 'tail -40 "$RUNNER_TEMP/emu-log" && adb emu kill || true' EXIT
+          timeout 200 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 720x1440
+          adb shell wm density 300
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          pkg=com.jabrahundo.onupowerhouse
+          mkdir -p upgrade-screens
+          for ver in 1.0.0 1.0.1; do
+            adb install -r "downloads/ONUPowerHouse-$ver.apk"
+            adb shell dumpsys package "$pkg" > "$RUNNER_TEMP/installed"
+            grep -F "versionName=$ver" "$RUNNER_TEMP/installed"
+            adb shell am start -W -n "$pkg/.GameActivity"
+            sleep 8
+            adb shell pidof "$pkg"
+            adb exec-out screencap -p > "upgrade-screens/$ver.png"
+            adb shell am force-stop "$pkg"
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Upgrade-screens
+          path: upgrade-screens/
+          retention-days: 3
