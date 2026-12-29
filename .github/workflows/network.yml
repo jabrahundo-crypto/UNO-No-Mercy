@@ -1,0 +1,36 @@
+name: Internet room check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/network.yml', 'tests/internet.mjs', 'web/relay.js', 'web/voice.js']
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    outputs:
+      marker: ${{ steps.key.outputs.marker }}
+    steps:
+      - id: key
+        run: echo "marker=$(openssl rand -hex 16)" >> "$GITHUB_OUTPUT"
+  network:
+    needs: session
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        side: [host, guest]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Exchange synthetic test data across independent runners
+        run: node tests/internet.mjs
+        env:
+          TEST_SESSION: ${{ needs.session.outputs.marker }}
+          SIDE: ${{ matrix.side }}
