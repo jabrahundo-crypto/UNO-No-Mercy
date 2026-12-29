@@ -66,9 +66,9 @@ jobs:
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm
           fi
-          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader_indirect -memory 2560 > "$RUNNER_TEMP/emu-log" 2>&1 &
+          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emu-log" 2>&1 &
           emulator_pid=$!
-          trap 'tail -40 "$RUNNER_TEMP/emu-log" && adb emu kill || true' EXIT
+          trap 'grep -E "ERROR|FATAL|PANIC" "$RUNNER_TEMP/emu-log" || true; adb emu kill || true' EXIT
           adb start-server
           for n in $(seq 1 80); do
             kill -0 "$emulator_pid" || exit 1
@@ -87,10 +87,12 @@ jobs:
           adb shell dumpsys webviewupdate | head -16
           adb shell svc power stayon true
           adb shell wm dismiss-keyguard || true
+          sleep 8
           for ver in 1.0.0 1.0.1; do
             adb install -r "downloads/ONUPowerHouse-$ver.apk"
             adb shell dumpsys package "$pkg" > "$RUNNER_TEMP/installed"
             grep -F "versionName=$ver" "$RUNNER_TEMP/installed"
+            sleep 3
             adb logcat -c
             adb shell am start -W -n "$pkg/.GameActivity"
             pic="upgrade-screens/$ver.png"
@@ -98,10 +100,13 @@ jobs:
               sleep 3
               adb exec-out screencap -p > "$pic"
               size=$(stat -c%s "$pic")
+              if [ "$ver" = 1.0.1 -a "$i" = 1 ]; then cp "$pic" upgrade-screens/cold.png; fi
               echo "Frame $i for $ver has $size bytes"
               if [ "$size" -gt 80000 ] || [ "$ver" = 1.0.0 -a "$i" -ge 4 ]; then break; fi
             done
-            adb logcat -d -v brief | grep -E "CONSOLE|appassets|FATAL EXCEPTION|AndroidRuntime|ONUApp" | tail -15 || true
+            adb logcat -d -v brief | grep -iE "CONSOLE|appassets|FATAL EXCEPTION|AndroidRuntime|ONUApp|onupowerhouse|ANR in|SIG[A-Z]+ [0-9]|chromium.*ERROR|[EF]/libc|Binder:|TransactionTooLarge|lowmemorykiller|crash_dump|force finish" | cut -c 1-280 | tail -80 || true
+            adb shell dumpsys activity exit-info "$pkg" | head -60 || true
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             adb shell pidof "$pkg"
             if [ "$ver" = 1.0.1 ]; then
               test "$size" -gt 80000
