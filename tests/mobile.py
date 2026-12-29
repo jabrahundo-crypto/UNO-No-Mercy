@@ -37,7 +37,7 @@ async def test():
         assert await p.locator('.profile strong').inner_text()=='রানা'
         await click(p,'powers')
         assert await p.locator('.guide .printed').count()==12
-        await p.screenshot(path='out/screens/cards.png')
+        await p.screenshot(path='out/screens/cards.png',animations='disabled')
         await click(p,'close')
         for w,h in [(320,568),(360,640),(390,844),(412,915),(844,390),(640,360),(568,320)]:
             await p.set_viewport_size({'width':w,'height':h})
@@ -48,7 +48,34 @@ async def test():
             await click(p,'start')
             await check(p,['.head','#opponents','#top','#pile','.status','#self','#control','.card'])
             assert await p.locator('.player').count()==3 and await p.locator('.card').count()==7
-            if w in (390,844): await p.screenshot(path=f'out/screens/play-{w}.png')
+            if w in (390,844):
+                await p.screenshot(path=f'out/screens/play-{w}.png',animations='disabled')
+                assert await p.evaluate("Array.from(document.querySelectorAll('.card')).every(el=>getComputedStyle(el).opacity==='1')")
+            if w==390:
+                await p.evaluate("""()=>{game.players[0].hand=[
+                  ['turnFour',4],['7',0],['6',3],['skip',2],['ten',4],['reverse',1],['roulette',4]
+                ].map(([kind,clan],i)=>({kind,clan,id:600+i})); game.clan=0; game.pile=[{kind:'9',clan:0,id:720}];
+                seen='';refresh()}""")
+                await p.screenshot(path='out/screens/table.png',animations='disabled')
+                await p.evaluate("pick(601,true)")
+                assert await p.locator('[data-do^=swap]').count()==3
+                await click(p,'swap2')
+                assert await p.evaluate('game.last.target===2 && game.players[2].hand.length===6')
+                await p.evaluate("""()=>{clearTimeout(aiTimer);game.turn=0;game.revision++;game.players[0].hand=[
+                  {id:999,kind:'ten',clan:4},{id:998,kind:'3',clan:0}];refresh()}""")
+                await click(p,'arm')
+                await p.evaluate("pick(999,true)")
+                await click(p,'clan3')
+                assert await p.evaluate("game.clan===3 && game.debt===10 && game.call===-1")
+                await p.evaluate("""()=>{clearTimeout(aiTimer);game.turn=0;game.revision++;game.debt=0;
+                    game.players[0].hand=[{id:990,kind:'2',clan:3},{id:995,kind:'4',clan:2}];refresh();pick(990,true)}""")
+                await click(p,'declare')
+                assert await p.evaluate('game.call===-1 && game.players[0].hand.length===1')
+                await p.evaluate("""()=>{clearTimeout(aiTimer);game.turn=0;game.revision++;game.roulette=true;
+                    game.draw.push({kind:'1',clan:1,id:400},{kind:'0',clan:2,id:401});refresh()}""")
+                await click(p,'roll1')
+                assert await p.evaluate("game.clan===1 && game.last.n===2 && game.turn===1")
+                print('PASS seven target, wild color, call button, late call and roulette prompt')
             await click(p,'leave')
             await click(p,'home')
         print('PASS seven portrait and landscape sizes and profile persistence')

@@ -147,3 +147,28 @@ test('Roulette assigns the next player the choice and includes ignored wilds in 
   assert.ok(G.act(s,1,{type:'color',clan:3,rev:1}));
   assert.equal(s.last.n,3);assert.equal(s.clan,3);assert.equal(s.turn,2);
 });
+test('Last-card calls, timely challenges, two-card penalty and expiry on next play',()=>{
+  function match(call=false) {
+    const s=G.startTable(3);
+    s.players[0].hand.length=1;
+    play(s,'3',{call});
+    assert.equal(s.turn,1);
+    return s;
+  }
+  const s=match();
+  assert.equal(s.call,0);
+  assert.ok(!G.act(s,0,{type:'catch',rev:1}));
+  assert.ok(!G.act(s,2,{type:'call',rev:1}));
+  assert.ok(G.act(s,2,{type:'catch',rev:1}));
+  assert.equal(s.turn,1);
+  assert.equal(s.players[0].hand.length,3);
+  assert.ok(!G.act(s,1,{type:'catch',rev:2}));
+  const late=match();
+  assert.ok(G.act(late,0,{type:'call',rev:1}));
+  assert.ok(!G.act(late,1,{type:'catch',rev:1}));
+  const early=match(true);
+  assert.equal(early.call,-1);
+  const safe=match();
+  play(safe,'2');
+  assert.ok(!G.act(safe,2,{type:'catch',rev:2}));
+});

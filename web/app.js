@@ -12,6 +12,7 @@ const opt=Object.assign({name:'Player',avatar:0,sound:true,light:matchMedia('(pr
   wins:0,games:0,score:0,history:[]},load('onu-profile',{}));
 function save(){store('onu-profile',opt);document.body.classList.toggle('light',opt.light);}
 save();
+let armed=false;
 let resume=load('onu-offline-v1',null);
 let scene='',panel='',game,people=[],seat=0,online=null,epoch=0,selected=null,charged=false,seen='',final=false;
 let count=3,aiTimer,clock,toastTimer,chat=[],unread=0,voiceMeter,ac,reminder,latest=null,checking=false,updateNote='';
@@ -130,7 +131,7 @@ function rules(){
     '<p><b class="gold">শুরু ও জয়</b><br>শুরুতে ৭টি কার্ড। আগে হাত খালি করুন। হাতে ২৫টি কার্ড জমলে বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
     '<p><b class="gold">চাল দিন</b><br>মাঝের কার্ডের রং, নম্বর বা চিহ্ন মেলান। কার্ডে চাপলে তার কাজ দেখবেন। ওপরে টেনে খেলুন। মিল না থাকলে ডেক চাপুন। খেলার মতো কার্ড পাওয়া পর্যন্ত কার্ড উঠবে। তারপর নতুন কার্ডটি খেলুন।</p>'+
     '<p><b class="gold">আক্রমণ</b><br>শেষ + কার্ডের সমান বা বড় + খেলুন। যেমন +৪ ও +৬ মিলে ১০। এবার +৬ বা +১০ দিয়ে বাড়ান অথবা ১০টি কার্ড নিয়ে পালা ছাড়ুন।</p>'+
-    '<p><b class="gold">হাত বদল</b><br>৭ খেললে একজনের সঙ্গে হাত বদল করুন। ০ খেললে সবাই পরের জনকে হাত দেবেন। শেষ কার্ড খেললেই জয়। একটি কার্ড বাকি থাকলে গেম নিজেই ONU দেখায়।</p>'+
+    '<p><b class="gold">হাত বদল</b><br>৭ খেললে একজনের সঙ্গে হাত বদল করুন। ০ খেললে সবাই পরের জনকে হাত দেবেন। শেষ কার্ড খেললেই জয়।</p><p><b class="gold">ONU ডাকুন</b><br>দুই কার্ড থাকলে চাল দেওয়ার আগে ONU! চাপুন। ভুলে গেলে একটি কার্ড বাকি থাকতেও ডাকতে পারবেন। পরের চালের আগে অন্য কেউ ধরে ফেললে আপনাকে ২টি কার্ড নিতে হবে।</p>'+
     '<p>জয়ের জন্য ৩০ পয়েন্ট। প্রতিপক্ষের প্রতি কার্ডে ১ ও বাদ পড়া প্রতিজনের জন্য ২৫ পয়েন্ট যোগ হয়।</p>'+
     cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
   openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
@@ -258,9 +259,14 @@ function players(){
   }).join('');
   const me=s.players[seat];
   if(isTable()){
+    const missing=s.call>=0 && !me.out && !interrupted(), mine=s.call===seat;
+    const callButton=missing ? '<button data-do="declare" class="soft '+(mine?'call':'catch')+'">'+(mine?'ONU!':'ধরুন +২')+'</button>' :
+      myTurn() && me.hand.length===2?'<button data-do="arm" class="soft call '+(armed?'armed':'')+'">'+(armed?'ONU ✓':'ONU!')+'</button>':
+      me.hand.length===1?'<small class="gold">ONU!</small>':'';
     $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২৫</small></b></div>'+
-      '<small class="gold">'+(me.hand.length===1?'ONU!':online?.host?'Host':'')+'</small>'+
-      (online?'<button class="soft" data-do="rules">নিয়ম</button>':'<small>হাত দেখতে পাশে টানুন</small>');
+      '<div class="tools">'+callButton+
+      (online?(!callButton && online.host?'<small class="gold host-note">Host</small>':'')+'<button class="soft" data-do="rules">নিয়ম</button>':
+      callButton?'':'<small>হাত দেখতে পাশে টানুন</small>')+'</div>';
     return;
   }
   $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২২</small></b></div><div class="powerline">'+icon('bolt')+
@@ -274,6 +280,7 @@ function moveText(){
   const s=game, a=s.last;
   if(!a) return isTable()?'রং, নম্বর বা চিহ্ন মেলান':'প্রাণী, নম্বর বা চিহ্ন মেলান';
   const name=a.by===seat?'আপনি':people[a.by].name;
+  if(a.type==='catch')return people[a.target].name+' · ONU ডাকেননি · +২';
   if(a.out) return name+' বাদ পড়েছেন';
   if(a.type==='color') return name+' · '+colors[s.clan]+' · '+bn(a.n)+'টি নিয়েছেন';
   if(a.type==='take') return name+' '+bn(a.n)+'টি কার্ড নিয়েছেন';
@@ -282,8 +289,9 @@ function moveText(){
 }
 function refresh(){
   const s=game;
-  toolbar();players();
   const key=epoch+'-'+s.revision+'-'+!!interrupted();
+  if(seen!==key)armed=false;
+  toolbar();players();
   if(seen===key)return;
   const first=!seen;
   seen=key;
@@ -320,7 +328,11 @@ function refresh(){
 function schedule(){
   clearTimeout(aiTimer);
   if(online || scene!=='arena'||!game||document.hidden||!shade.hidden||myTurn()||game.winner>=0)return;
-  aiTimer=setTimeout(()=>{if(!online && game && shade.hidden && Arena.act(game,game.turn,Arena.choose(game))) refresh();},850);
+  aiTimer=setTimeout(()=>{
+    if(online || !game || !shade.hidden) return;
+    const a=game.call===seat?{type:'catch',rev:game.revision}:Arena.choose(game);
+    if(Arena.act(game,game.turn,a))refresh();
+  },game.call===seat?2700:850);
 }
 function winScreen(){
   const i=game.winner, p=people[i];
@@ -398,7 +410,7 @@ function decide(clan,target){
     return;
   }
   hide();
-  action({type:'play',id:c.id,boost:charged,clan,target});
+  action({type:'play',id:c.id,boost:charged,clan,target,call:armed});
 }
 let pending='';
 function action(a) {
@@ -569,6 +581,12 @@ document.addEventListener('click',async e=>{
   else if(k==='leave')leave();
   else if(k==='play')decide();
   else if(k.startsWith('clan'))decide(+k[4]);
+  else if(k==='arm'){armed=!armed;players();}
+  else if(k==='declare'){
+    const a={type:game.call===seat?'call':'catch',rev:game.revision};
+    if(online)online.play(a);
+    else if(Arena.act(game,seat,a)){store('onu-offline-v1',game);refresh();}
+  }
   else if(k==='roulette')chooseColor(true);
   else if(k.startsWith('roll')){hide();action({type:'color',clan:+k[4]});}
   else if(k.startsWith('swap'))decide(undefined,+k[4]);

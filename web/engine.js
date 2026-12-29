@@ -58,7 +58,7 @@
     const pile=draw.splice(draw.findIndex(isNumber),1);
     const players=Array.from({length:count},()=>({hand:draw.splice(-7),charge:0,out:false}));
     return {mode:'table',draw,pile,players,turn:0,direction:1,clan:pile[0].clan,
-            debt:0,roulette:false,drawn:null,winner:-1,revision:0,last:null,points:0};
+            debt:0,call:-1,roulette:false,drawn:null,winner:-1,revision:0,last:null,points:0};
   }
   function tableLegal(s,c) {
     if(s.roulette || (s.drawn!=null && s.drawn!==c.id)) return false;
@@ -130,6 +130,9 @@
         }
       }
     } else return false;
+    // Calling early is part of the play. A late call can still beat a
+    // challenge until the next accepted move. Neither takes a player's turn.
+    s.call=last.type==='play' && p.hand.length===1 && !a.call ? i : -1;
     s.last=last;s.revision++;
     if(!p.out && !p.hand.length) win(s,i);
     else if(s.players.filter(x=>!x.out).length===1) win(s,next(s));
@@ -155,7 +158,7 @@
       if(c.kind==='turnFour' && s.players.filter(x=>!x.out).length===2) value-=10;
       if(c.clan===4 && !s.debt) value-=4;
       if(power(c)) value+=power(c)*(size(next(s))<=2?2:.4);
-      if(value>score) {best={type:'play',id:c.id,clan,target,rev};score=value;}
+      if(value>score) {best={type:'play',id:c.id,clan,target,rev,call:true};score=value;}
     }
     return best;
   }
@@ -190,7 +193,20 @@
   // Validate the entire request before changing any state. A revision belongs
   // to one turn, even when an effect gives that same player a second turn.
   function act(s,i,a,random = Math.random) {
-    if (!a || !Number.isInteger(i) || i !== s.turn || a.rev !== s.revision || s.winner >= 0) return false;
+    if (!a || !Number.isInteger(i) || a.rev !== s.revision || s.winner >= 0) return false;
+    if(s.mode==='table' && ['call','catch'].includes(a.type)) {
+      const j=s.call;
+      if(!s.players[i] || s.players[i].out || !(j>=0) || (i===j)!==(a.type==='call') ||
+        s.players[j].hand.length!==1) return false;
+      s.call=-1;
+      if(i!==j) {
+        s.players[j].hand.push(drawOne(s,random),drawOne(s,random));
+        s.last={type:'catch',by:i,target:j,n:2};
+        s.revision++;
+      }
+      return true;
+    }
+    if(i!==s.turn) return false;
     const p = s.players[i];
     if (!p || p.out) return false;
     if(s.mode==='table') return tableAct(s,i,a,random);
@@ -301,11 +317,12 @@
         !Array.isArray(s.pile) || s.pile.length!==1 || !card(top(s)) ||
         !Array.isArray(s.players) || s.players.length!==count) return false;
     if(s.mode!=null && s.mode!=='table')return false;
-    if(s.mode==='table' && (typeof s.roulette!=='boolean' || (s.drawn!==null && (!int(s.drawn,120,canonical.length-1) ||
+    if(s.mode==='table' && (!int(s.call,-1,count-1) || (s.call>=0 && s.players[s.call]?.count!==1) || typeof s.roulette!=='boolean' || (s.drawn!==null && (!int(s.drawn,120,canonical.length-1) ||
        (seat===s.turn && !s.players[seat]?.hand?.some(c=>c.id===s.drawn)))) ||
        (s.debt && !power(top(s))) || (s.roulette && top(s).kind!=='roulette'))) return false;
     if (s.last && (!int(s.last.by,0,count-1) || !int(s.last.n,0,2000) ||
-        !['take','shield','play','color'].includes(s.last.type))) return false;
+        (s.last.type==='catch' && !int(s.last.target,0,count-1)) ||
+        !['take','shield','play','color','catch'].includes(s.last.type))) return false;
     return s.players.every((p,i)=>p && int(p.charge,0,MAX_CHARGE) &&
       typeof p.out==='boolean' && int(p.count,0,(s.mode==='table'?TABLE_LIMIT:LIMIT)-1) &&
       Array.isArray(p.hand) && p.hand.length===(i===seat?p.count:0) && p.hand.every(card));

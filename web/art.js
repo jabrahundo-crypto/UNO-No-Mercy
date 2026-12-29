@@ -102,7 +102,7 @@ function symbolArt(k) {
     case 'skip':return '<path fill-rule="evenodd" d="M0-33A33 33 0 1 1-.1-33ZM-19 10L10-19A22 22 0 0 0-19 10ZM19-10L-10 19A22 22 0 0 0 19-10Z"/>';
     case 'again':return roundArrow;
     case 'double':return block(-5,-34,28,43)+block(-24,-10,28,43);
-    case 'quad':return [[6,-44],[-10,-27],[6,-8],[-27,-8],[-10,8],[-27,9]].filter((_,i)=>[0,1,2,5].includes(i)).map(([x,y])=>block(x,y,23,35)).join('');
+    case 'quad':return [[6,-44],[-10,-27],[6,-8],[-27,9]].map(([x,y])=>block(x,y,23,35)).join('');
     case 'turnFour':return [[8,-47,0],[-16,-22,1],[-36,9,3],[0,-2,2]].map(([x,y,c])=>block(x,y,28,41,ink[c])).join('')+stamp(arrowPair,0,1,.94);
     case 'six':return [[3,-55,1],[20,-35,2],[-15,-36,0],[-33,-4,2],[5,-3,3],[-14,12,1]].map(([x,y,c])=>block(x,y,25,42,ink[c])).join('');
     case 'ten':return [[5,-57,0],[-19,-43,1],[22,-41,3],[-33,-15,0],[-5,-25,4],[10,-9,1],[-34,19,2],[-19,3,3],[24,3,2],[-4,15,4]].map(([x,y,c])=>block(x,y,21,33,ink[c]||'#101019')+(c===4?stamp('<ellipse rx="7" ry="14" stroke="none" fill="#fff"/>',x+10,y+16,1,27):'')).join('');
@@ -124,11 +124,11 @@ function tableFace(c){
   if(k==='6'||k==='9') corner+='<path d="M15 43H31" stroke="#101018" stroke-width="4"/><path d="M15 43H31" stroke="#fff" stroke-width="2"/>';
   if(k==='0') corner+=stamp(roundArrow,22,48,.19);
   if(k==='7') corner+='<path d="M12 46L17 41V44H28V41L33 46L28 51V48H17V51Z" stroke-width="1.5"/>';
-  const middle=num?lettering(k,60,121,92,9,53)+(k==='6'||k==='9'?'<path d="M42 130H78" stroke-width="9"/><path d="M42 130H78" stroke="#fff" stroke-width="3"/>':''):stamp(symbol,60,90);
+  const middle=num?lettering(k,58,124,92,9,53).replace('<text ','<text fill="#090a10" ')+lettering(k,60,121,92,9,53)+(k==='6'||k==='9'?'<path d="M42 130H78" stroke-width="9"/><path d="M42 130H78" stroke="#fff" stroke-width="3"/>':''):stamp(symbol,60,90);
   const svg='<span class="printed hue'+c.clan+'" aria-hidden="true"><svg viewBox="0 0 120 182" preserveAspectRatio="none">'+
     '<ellipse cx="60" cy="91" rx="44" ry="84" transform="rotate(31 60 91)" fill="'+(wild?'#faf9ff':'none')+'" stroke="'+(wild?'none':'#100e13')+'" stroke-width="5.4"/>'+
     '<g stroke="#090a10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="white" font-family="Arial, sans-serif" font-weight="1000" style="paint-order:stroke fill">'+
-    '<g class="emboss">'+middle+'</g>'+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g></svg></span>';
+    '<g class="'+(num?'digit':'emboss')+'">'+middle+'</g>'+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g></svg></span>';
   faces.set(key,svg);return svg;
 }
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
