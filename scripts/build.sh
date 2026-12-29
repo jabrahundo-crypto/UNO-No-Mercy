@@ -9,9 +9,11 @@ number=$(sed -n 's/.*code:\([0-9]*\).*/\1/p' web/version.js)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$number" =~ ^[1-9][0-9]*$ ]]
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/classes" "$tmp/dex" out
+mkdir -p "$tmp/classes" "$tmp/dex" "$tmp/assets" out
+node scripts/portable.mjs
+cp out/ONUPowerHouse.html "$tmp/assets/index.html"
 "$bt/aapt2" compile --dir android/res -o "$tmp/res.zip"
-"$bt/aapt2" link -I "$api" --manifest android/AndroidManifest.xml -A web \
+"$bt/aapt2" link -I "$api" --manifest android/AndroidManifest.xml -A "$tmp/assets" \
     --version-code "$number" --version-name "$version" -o "$tmp/app.apk" "$tmp/res.zip"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$api" -d "$tmp/classes" android/src/*.java
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .

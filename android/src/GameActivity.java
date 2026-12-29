@@ -9,8 +9,20 @@ import android.os.Build;
 import android.os.Bundle;
 import android.webkit.*;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.view.Gravity;
+import android.view.View;
+import android.content.DialogInterface;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 
 public final class GameActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
@@ -18,12 +30,42 @@ public final class GameActivity extends Activity {
     private WebView game;
     private PermissionRequest asking;
     private boolean visible;
+    private LinearLayout cover;
+    private boolean ready;
+    private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
+    private void mount() {
+        FrameLayout frame=new FrameLayout(this);
+        frame.addView(game,FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT);
+        cover=new LinearLayout(this);
+        cover.setOrientation(LinearLayout.VERTICAL);
+        cover.setGravity(Gravity.CENTER);
+        cover.setClickable(true);
+        cover.setBackgroundColor(0xff090d22);
+        ImageView icon=new ImageView(this);
+        icon.setImageResource(getApplicationInfo().icon);
+        cover.addView(icon,dp(96),dp(96));
+        TextView title=new TextView(this);
+        title.setText("ONU POWER HOUSE");
+        title.setTextSize(22);
+        title.setLetterSpacing(.055f);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD,android.graphics.Typeface.BOLD_ITALIC);
+        title.setTextColor(0xffffd439);
+        title.setPadding(0,dp(7),0,dp(14));
+        cover.addView(title);
+        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(true);
+        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff8f81ff));
+        bar.setContentDescription("গেম চালু হচ্ছে");
+        cover.addView(bar,dp(148),dp(6));
+        frame.addView(cover,FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT);
+        setContentView(frame);
+    }
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         game = new WebView(this);
         game.setBackgroundColor(0xff090d22);
-        setContentView(game);
+        mount();
         if (Build.VERSION.SDK_INT >= 35) {
             game.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
                 @Override public android.view.WindowInsets onApplyWindowInsets(
@@ -52,21 +94,25 @@ public final class GameActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         game.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         game.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(final WebView view, String url) {
+                if(isDestroyed() || isFinishing()) return;
+                view.evaluateJavascript("!!document.querySelector('#app > *') && window.isSecureContext", new ValueCallback<String>(){
+                    @Override public void onReceiveValue(String value) {
+                        if(!"true".equals(value) || isDestroyed() || isFinishing()) return;
+                        view.postVisualStateCallback(1,new WebView.VisualStateCallback(){
+                            @Override public void onComplete(long requestId) {
+                                ready=true;
+                                cover.setVisibility(View.GONE);
+                            }
+                        });
+                    }
+                });
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
+                if (!request.isForMainFrame() && "data".equals(u.getScheme())) return null;
                 if ("https".equals(u.getScheme()) && "api.github.com".equals(u.getHost())
                         && !request.isForMainFrame()) return null;
-                if (u.toString().startsWith(ORIGIN + "/") && u.getPath()!=null &&
-                        u.getPath().matches("/[a-z0-9_-]+[.](html|css|js|webp|woff|svg)")) {
-                    String path = u.getPath().substring(1);
-                    String type = path.endsWith(".js") ? "application/javascript" :
-                        path.endsWith(".css") ? "text/css" : path.endsWith(".webp") ? "image/webp" :
-                        path.endsWith(".woff") ? "font/woff" : path.endsWith(".svg") ? "image/svg+xml" : "text/html";
-                    try {
-                        return new WebResourceResponse(type, type.startsWith("image") || type.startsWith("font") ?
-                            null : "UTF-8", getAssets().open(path));
-                    } catch(IOException ignored) {}
-                }
                 return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
@@ -100,7 +146,37 @@ public final class GameActivity extends Activity {
                 if (asking==p) asking=null;
             }
         });
-        game.loadUrl(ORIGIN+"/index.html");
+        // Deliver all game content as one local document. Keep the same HTTPS
+        // origin as 1.0.0 so local storage and microphone permissions survive.
+        try (InputStream input=getAssets().open("index.html");
+             Reader reader=new InputStreamReader(input,StandardCharsets.UTF_8)) {
+            StringBuilder html=new StringBuilder(570000);
+            char[] chunk=new char[8192];
+            int n;
+            while((n=reader.read(chunk))!=-1) html.append(chunk,0,n);
+            game.loadDataWithBaseURL(ORIGIN+"/index.html",html.toString(),"text/html",null,ORIGIN+"/index.html");
+        } catch(IOException e) {
+            showStartupError();
+            return;
+        }
+        game.postDelayed(new Runnable() {
+            @Override public void run(){
+                if (isFinishing() || isDestroyed() || ready) return;
+                showStartupError();
+            }
+        },25000);
+    }
+    private void showStartupError() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("ONU Power House")
+            .setMessage("গেম চালু হয়নি। Android System WebView আপডেট আছে কি না দেখুন, তারপর আবার চেষ্টা করুন।")
+            .setPositiveButton("আবার চেষ্টা করুন", new DialogInterface.OnClickListener(){
+                @Override public void onClick(DialogInterface dialog,int which){recreate();}
+            })
+            .setNegativeButton("বন্ধ করুন", new DialogInterface.OnClickListener(){
+                @Override public void onClick(DialogInterface dialog,int which){finish();}
+            })
+            .show();
     }
 
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
