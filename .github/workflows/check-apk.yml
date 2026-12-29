@@ -35,7 +35,7 @@ jobs:
             grep -F "application-label:'ONU Power House'" "$RUNNER_TEMP/manifest"
           done
           apk=downloads/ONUPowerHouse-1.0.1.apk
-          echo 'e3423444de65a8cd5586336fb6586af94329a9b332cd5f3d51fd763ff30e0c2a  downloads/ONUPowerHouse-1.0.1.apk' | sha256sum -c -
+          echo '992a45a96c7fdbea013579a5e558901331c77f864414f88d021c5c43281ff7df  downloads/ONUPowerHouse-1.0.1.apk' | sha256sum -c -
           "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
           grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10001' versionName='1.0.1'" "$RUNNER_TEMP/manifest"
   upgrade:
@@ -101,12 +101,37 @@ jobs:
               echo "Frame $i for $ver has $size bytes"
               if [ "$size" -gt 80000 ] || [ "$ver" = 1.0.0 -a "$i" -ge 4 ]; then break; fi
             done
-            adb logcat -d -v brief | grep -iE "chromium|appassets|webview|FATAL EXCEPTION|AndroidRuntime|[EW]/(OpenGL|HWUI|EGL|cr_)|ONUApp" | tail -70 || true
+            adb logcat -d -v brief | grep -E "CONSOLE|appassets|FATAL EXCEPTION|AndroidRuntime|ONUApp" | tail -15 || true
             adb shell pidof "$pkg"
             if [ "$ver" = 1.0.1 ]; then
-              adb shell uiautomator dump /sdcard/screen.xml || true
-              adb exec-out cat /sdcard/screen.xml | head -c 6000 || true
               test "$size" -gt 80000
+              python3 - <<'PY'
+          import re, subprocess, time, xml.etree.ElementTree as xml
+          from pathlib import Path
+          def adb(*args):
+              return subprocess.check_output(['adb',*args],timeout=22)
+          def locate(label, tap=True):
+              for i in range(3):
+                  adb('shell','uiautomator','dump','/sdcard/screen.xml')
+                  doc=xml.fromstring(adb('exec-out','cat','/sdcard/screen.xml'))
+                  for node in doc.iter('node'):
+                      title=node.get('text','')+' '+node.get('content-desc','')
+                      if label in title:
+                          print('Found',label,flush=True)
+                          if tap:
+                              x,y,u,v=map(int,re.findall('[0-9]+',node.get('bounds')))
+                              adb('shell','input','tap',str((x+u)//2),str((y+v)//2))
+                              time.sleep(1.5)
+                          return
+                  time.sleep(1)
+              Path('upgrade-screens/prompt.png').write_bytes(adb('exec-out','screencap','-p'))
+              print([n.get('text') for n in doc.iter('node') if n.get('text')][:50])
+              raise AssertionError('Missing control '+label)
+          locate('অফলাইনে')
+          locate('নতুন ম্যাচ শুরু')
+          locate('আপনার চাল',False)
+          Path('upgrade-screens/match.png').write_bytes(adb('exec-out','screencap','-p'))
+          PY
             fi
             adb shell am force-stop "$pkg"
           done
