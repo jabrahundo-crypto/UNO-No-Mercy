@@ -52,14 +52,14 @@ function face(c) {
 }
 const badge=(c,k)=>'<div class="sample">'+face({clan:c,kind:k})+'</div>';
 // Hand-lettered block wordmark. Bevels and the shadow are separate vector layers.
-const logo='<svg class="logo" viewBox="0 0 400 167" aria-label="ONU Power House" role="img">'+
+const logo='<svg class="logo" viewBox="0 0 400 167" aria-label="UNO Power House" role="img">'+
   '<defs><linearGradient id="goldInk" x2="0" y2="1"><stop stop-color="#fff8a0"/><stop offset=".4" stop-color="#ffdf34"/><stop offset="1" stop-color="#ff9d09"/></linearGradient>'+
   '<linearGradient id="iceInk" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#fff"/><stop offset="1" stop-color="#b2caff"/></linearGradient>'+
-  '<g id="onu"><path fill-rule="evenodd" d="M0 14L14 0H74L85 11V76L71 90H11L0 79ZM28 23V67H57V23Z M91 0H120L150 44V0H177V90H149L118 45V90H91Z M184 0H212V66H239V0H267V76L253 90H197L184 77Z"/></g>'+
+  '<g id="uno"><path fill-rule="evenodd" d="M0 0H28V66H55V0H83V76L69 90H13L0 77Z M91 0H120L150 44V0H177V90H149L118 45V90H91Z M184 14L198 0H258L269 11V76L255 90H195L184 79ZM212 23V67H241V23Z"/></g>'+
   '<g id="power"><text x="0" y="0" style="font:italic 900 55px Arial,sans-serif;letter-spacing:-2px;stroke-width:2px" textLength="355" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g></defs>'+
   '<g transform="rotate(-5 200 80)"><g transform="translate(78 12) skewX(-13)">'+
-  '<use href="#onu" y="9" fill="#3d33ac" stroke="#090921" stroke-width="15"/><use href="#onu" y="6" fill="#593fdf" stroke="#593fdf" stroke-width="4"/>'+
-  '<use href="#onu" fill="url(#iceInk)" stroke="#0c0d27" stroke-width="3"/>'+
+  '<use href="#uno" y="9" fill="#3d33ac" stroke="#090921" stroke-width="15"/><use href="#uno" y="6" fill="#593fdf" stroke="#593fdf" stroke-width="4"/>'+
+  '<use href="#uno" fill="url(#iceInk)" stroke="#0c0d27" stroke-width="3"/>'+
   '<path d="M132 -6l-15 32h13l-4 29 29-41h-13l7-20Z" stroke="#0b0c26" stroke-width="3" fill="url(#goldInk)"/></g>'+
   '<g transform="translate(20 143)" stroke-linejoin="round"><text x="0" y="4" style="font:italic 900 55px Arial,sans-serif;letter-spacing:-2px" textLength="355" lengthAdjust="spacingAndGlyphs" stroke="#0b092b" stroke-width="13" fill="#0b092b">POWER HOUSE</text>'+
   '<use href="#power" y="4" stroke="#eb5906" fill="#eb5906"/><use href="#power" fill="url(#goldInk)" stroke="#ffdc35"/></g></g></svg>';
@@ -70,9 +70,9 @@ const splash=('<svg class="burst" viewBox="0 0 540 480" aria-hidden="true"><g tr
 // Vector faces sized in card coordinates, including the exposed corner of a fanned hand.
 const colors=['হলুদ','নীল','লাল','সবুজ','ওয়াইল্ড'];
 const ink=['#ffc910','#087ee4','#f40d2b','#109539'];
-const tableNames={double:'Draw 2',quad:'Draw 4',six:'Wild Draw 6',ten:'Wild Draw 10',
-  turnFour:'Wild Reverse Draw 4',skip:'Skip',reverse:'Reverse',again:'Skip Everyone',
-  discard:'Discard All',roulette:'Color Roulette','7':'7 · Swap','0':'0 · Pass'};
+const tableNames={double:'Draw +2',quad:'Draw +4',six:'Wild Draw +6',ten:'Wild Draw +10',
+  turnFour:'Wild Reverse +4',skip:'Skip',reverse:'Reverse',again:'Skip Everyone',
+  discard:'Discard All',roulette:'Wild Color Roulette','7':'7 · Swap','0':'0 · Pass'};
 const tableHints={
   '0':'খেলার দিকে প্রত্যেকে পরের জনকে নিজের হাত দেবেন।',
   '7':'অন্য একজনকে বেছে নিয়ে হাত বদল করুন।',
@@ -118,19 +118,29 @@ function tableFace(c){
   const k=c.kind,key=c.clan+'-'+k;
   if(faces.has(key))return faces.get(key);
   const num=Arena.isNumber(c),hit=Arena.power(c),wild=c.clan===4;
+  const titles={double:'DRAW 2',quad:'DRAW 4',six:'WILD DRAW 6',ten:'WILD DRAW 10',
+    turnFour:'REVERSE +4',skip:'SKIP',reverse:'REVERSE',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'COLOR ROULETTE'};
   const symbol=symbolArt(k);
-  const titles={double:'STRIKE',quad:'STRIKE',six:'SURGE',ten:'OVERLOAD',turnFour:'COUNTER',skip:'BLOCK',reverse:'REVERSE',again:'EXTRA TURN',discard:'CLEAR',roulette:'COLOR HUNT'};
   const mark=num?k:hit?'+'+hit:'';
-  const corner=mark?lettering(mark,22,32,27,2.7,hit===10?36:28):stamp(symbol,24,23,.36);
-  const center=mark?lettering(mark,60,108,hit===10?62:76,6,hit===10?76:hit?66:45):stamp(symbol,60,89,.84);
-  const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':'POWER HOUSE'):titles[k];
-  const svg='<span class="printed hue'+c.clan+'" aria-hidden="true"><svg viewBox="0 0 120 182" preserveAspectRatio="none">'+
-    '<path d="M9 55L27 37H94L111 54V127L94 145H27L9 127Z" class="card-shield"/>'+
-    '<path d="M13 67L33 47H87L107 67M13 115L33 135H87L107 115" fill="none" stroke="#d6e6ff" stroke-width="1" opacity=".6"/>'+
-    '<path d="M46 40h28M46 142h28" stroke="'+(wild?'#b9a5ff':'var(--paper)')+'" stroke-width="4" stroke-linecap="round"/>'+
-    '<g stroke="#090f20" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#fff" font-family="Arial, sans-serif" font-weight="900" style="paint-order:stroke fill">'+center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+
-    '<text x="60" y="126" text-anchor="middle" fill="#fff" font-size="9" font-weight="900" letter-spacing=".4">'+label+'</text>'+
-    '<path d="M77 18h29M77 23h23M14 159h29M20 164h23" stroke="#fff" opacity=".6" stroke-linecap="round" stroke-width="2"/></svg></span>';
+  // Every card can be read from its exposed corner when overlapping.
+  // Wilds have four square colour accents and a distinct dark field.
+  const edge=wild?'<g opacity=".95">'+[0,1,2,3].map((i)=>'<rect x="'+(11+i*24)+'" y="7" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/><rect x="'+(11+(3-i)*24)+'" y="170" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/>').join('')+'</g>':'<path fill="none" stroke="#fff" stroke-width="1.4" opacity=".72" d="M14 43V14H47M106 139v29H73"/>';
+  const corner=mark?'<text x="27" y="39" font-size="'+(hit===10?24:30)+'" text-anchor="middle" stroke-width="2.5">'+mark+'</text>':stamp(symbol,28,30,.33);
+  const center=num?'<text x="60" y="111" font-size="89" text-anchor="middle" stroke-width="5">'+mark+'</text>':
+    hit?'<text x="60" y="98" font-size="'+(hit===10?58:74)+'" text-anchor="middle" stroke-width="5">'+mark+'</text>'+
+      (k==='turnFour'?stamp(arrowPair,60,120,.30):stamp(symbol,60,119,hit===10?.29:.34)):
+      stamp(symbol,60,87,k==='roulette'?.85:.94);
+  const unders=num&&['6','9'].includes(k)?'<path d="M43 121H77" stroke="#10121a" stroke-width="5" stroke-linecap="round"/><path d="M43 120H77" stroke="white" stroke-width="2.5" stroke-linecap="round"/>':'';
+  const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':''):titles[k];
+  // Asymmetric, offset ribbons rather than any existing card's oval design.
+  const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'" aria-hidden="true"><svg viewBox="0 0 120 182">'+
+    '<path d="M8 62L112 25V63L8 100Z" fill="#ffffff" opacity="'+(wild?'.055':'.14')+'"/>'+
+    '<path d="M8 114L112 77V92L8 129Z" fill="#070a18" opacity=".15"/>'+
+    '<path d="M8 128L112 91V97L8 134Z" fill="#ffffff" opacity=".16"/>'+edge+
+    '<g stroke="#11131a" stroke-width="3" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Arial,sans-serif" font-weight="900" style="paint-order:stroke fill">'+
+    center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+unders+
+    (label?'<rect x="18" y="142" width="84" height="12" rx="5" fill="#11131a" opacity=".82"/><text x="60" y="151" fill="white" text-anchor="middle" font-size="'+(label.length>10?8:9)+'" font-weight="800" letter-spacing=".3">'+label+'</text>':'')+
+    '</svg></span>';
   faces.set(key,svg);return svg;
 }
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
@@ -140,6 +150,6 @@ function hero() {
     printBadge(1,'reverse')+printBadge(2,'quad')+printBadge(4,'ten')+'</div></div>';
 }
 const packLogo='<svg viewBox="0 0 116 82" aria-hidden="true"><g font-family="Arial,sans-serif" font-weight="1000" text-anchor="middle" stroke-linejoin="round" style="paint-order:stroke fill">'+
- '<text x="58" y="46" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#131118" stroke="#fff" stroke-width="8">ONU</text>'+
- '<text x="58" y="43" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#ffdc3e" stroke="#111018" stroke-width="5">ONU</text>'+
+ '<text x="58" y="46" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#131118" stroke="#fff" stroke-width="8">UNO</text>'+
+ '<text x="58" y="43" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#ffdc3e" stroke="#111018" stroke-width="5">UNO</text>'+
  '<rect x="4" y="51" width="108" height="23" rx="3" fill="#100f17"/><text x="58" y="68" font-size="17" textLength="100" lengthAdjust="spacingAndGlyphs" fill="white" stroke="#fff" stroke-width="1">POWER HOUSE</text></g></svg>';

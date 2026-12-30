@@ -300,3 +300,21 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
 .printed {background:#080e23;box-shadow:0 0 0 1px #c3d5f681,0 5px 8px #03031985}
 .printed:before {inset:4%;border-radius:6%;background:linear-gradient(150deg,#ffffff20 0%,transparent 25%),linear-gradient(147deg,var(--rim),var(--paper) 48%,var(--rim));clip-path:polygon(0 0,78% 0,100% 14%,100% 100%,22% 100%,0 86%)}
 .printed svg .card-shield {fill:#111b35;stroke:#f5f7ffbd;stroke-width:1.3}
+
+/* UNO Power House—bright, original colour-block cards.
+   The field stays colourful all the way to the center. */
+.hue0{--paper:#ffd42c;--rim:#e9a309;--ink:#ffdf42}
+.hue1{--paper:#118bff;--rim:#1266d4;--ink:#54b6ff}
+.hue2{--paper:#ff283b;--rim:#d6102a;--ink:#ff6678}
+.hue3{--paper:#25bc60;--rim:#079149;--ink:#66e780}
+.hue4{--paper:#222735;--rim:#10131c;--ink:#e9eef9}
+.printed{background:#f7f9ff;border-radius:9% / 6%;box-shadow:0 2px 0 #10131c,0 5px 11px #090c1b65}
+.printed:before{inset:3.1% 4.6%;border-radius:7% / 4.5%;background:linear-gradient(159deg,var(--paper) 36%,var(--rim) 100%);clip-path:none}
+.printed:after{background:none;box-shadow:none}
+.printed.wild-print:before{background:linear-gradient(160deg,#363a49,#151820 55%,#262b39)}
+.table-mode .card+.card{margin-left:calc(var(--cw)*-.50)}
+.table-mode .card:has(.hue4)+.card{margin-left:calc(var(--cw)*-.43)}
+.table-mode .card.dim:not(.selected) .printed:after{background:#0b102318}
+.table-mode .backface{background:#f7f9ff;border-radius:9%/6%}
+.table-mode .backface:before{inset:3.1% 4.6%;border-radius:7%/4.5%;background:linear-gradient(145deg,#df263b 0 10%,#111b34 10% 43%,#2946ad 43% 46%,#10182c 46% 73%,#20a85a 73% 78%,#f6cc26 78% 90%,#111b34 90%);box-shadow:none}
+.table-mode .backface svg{width:91%;transform:none}

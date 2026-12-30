@@ -1,10 +1,10 @@
-# ONU Power House
+# UNO Power House
 
 Original mobile card battle for 2–4 players. Build your hand, strike with special cards, swap strategically and race to empty your hand.
 
 ## Android
 
-[Download signed Android APK 1.1.0](https://github.com/jabrahundo-crypto/UNO-No-Mercy/raw/refs/heads/main/downloads/ONUPowerHouse-1.1.0.apk) · [Stable releases](https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/latest). Install version 1.1.0 on all phones before creating a room.
+[Stable signed Android releases](https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/latest). Install the same version on all phones before creating a room.
 
 ## অনলাইনে খেলুন
 
@@ -12,7 +12,7 @@ Original mobile card battle for 2–4 players. Build your hand, strike with spec
 - আলাদা Wi-Fi বা মোবাইল ডেটা চলবে। হোস্ট সব খেলোয়াড় যুক্ত হলে ম্যাচ শুরু করবেন। রুম থেকেই মাইক, স্পিকার ও লিখিত চ্যাট ব্যবহার করা যায়।
 - নতুন রুমে এনক্রিপ্টেড WebSocket সংযোগ ব্যবহার হয়। হোস্ট গেম পরিচালনা করেন। সংযোগ সাময়িক বিচ্ছিন্ন হলে আগের আসনে ফেরানোর চেষ্টা করা হয়। হোস্টের স্পষ্ট প্রস্থান হলে অন্য একজনকে হোস্ট করার চেষ্টা হয়।
 - Quick Match পরীক্ষামূলক পুরোনো WebRTC পদ্ধতি ব্যবহার করে।
-- ৭টি কার্ড দিয়ে শুরু। ২৫টি হলে বাদ। একই রং, সংখ্যা বা চিহ্ন মিলিয়ে চাল দিন। +২, +৪, +৬, +১০ পেনাল্টি সমান বা বড় মানে বাড়ানো যায়। ০ ও ৭-এর হাত বদল চালু রাখা বা বন্ধ করা যায়। এক কার্ড বাকি থাকলে ONU ডাকুন।
+- ৭টি কার্ড দিয়ে শুরু। ২৫টি হলে বাদ। একই রং, সংখ্যা বা চিহ্ন মিলিয়ে চাল দিন। +২, +৪, +৬, +১০ পেনাল্টি সমান বা বড় মানে বাড়ানো যায়। ০ ও ৭-এর হাত বদল চালু রাখা বা বন্ধ করা যায়। এক কার্ড বাকি থাকলে UNO ডাকুন।
 - অফলাইন গেম কম্পিউটারের বিরুদ্ধে ২–৪ জনের টেবিলে খেলা যায়।
 
 ## Network and privacy
@@ -33,7 +33,7 @@ Use one dedicated signing key for all persistent releases. The build accepts a l
 
 1. Increase both fields in web/version.js. Use a three-part version and an increasing integer version code.
 2. Build, verify the signer fingerprint, and test the upgrade on an existing installation.
-3. Create a stable GitHub release with a matching v-prefixed tag such as v1.0.1. Attach the signed APK named ONUPowerHouse-1.0.1.apk. Mark it as the latest stable release. The app checks the fixed repository and only opens matching asset URLs through the system browser.
+3. Create a stable GitHub release with a matching v-prefixed tag such as v1.0.1. Attach the signed APK named UNOPowerHouse-<version>.apk. Also attach the same signed bytes with the historical ONUPowerHouse-<version>.apk name so older in-app update checkers can find it. Mark it as the latest stable release. The app checks the fixed repository and only opens matching asset URLs through the system browser.
 
 ## Credits
 

@@ -28,7 +28,7 @@
     static createCode(){return token(16);}
     static parseCode(s){
       return String(s).normalize('NFKC').replace(/[০-৯]/g,n=>'০১২৩৪৫৬৭৮৯'.indexOf(n))
-        .trim().toUpperCase().replace(/^ONU(?: POWER HOUSE)?\s*[:#-]\s*/,'')
+        .trim().toUpperCase().replace(/^(?:UNO|ONU)(?: POWER HOUSE)?\s*[:#-]\s*/,'')
         .replace(/[\s\u200b-\u200f\u2060\ufeff‐‑–—-]/g,'');
     }
     constructor(profile,emit,ctx){
@@ -322,7 +322,7 @@
       }catch(e){
         if(seq===this.micSeq){
           this.silence();this.emit('sync');
-          this.emit('notice',e.name==='NotAllowedError'?'ফোনের সেটিংস থেকে ONU Power House-এর মাইকের অনুমতি দিন।':'মাইক চালু হয়নি। অন্য কল বন্ধ করে আবার চেষ্টা করুন।');
+          this.emit('notice',e.name==='NotAllowedError'?'ফোনের সেটিংস থেকে UNO Power House-এর মাইকের অনুমতি দিন।':'মাইক চালু হয়নি। অন্য কল বন্ধ করে আবার চেষ্টা করুন।');
         }
       }finally{if(seq===this.micSeq)this.starting=false;}
     }

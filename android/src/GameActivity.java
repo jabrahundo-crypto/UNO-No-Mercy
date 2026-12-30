@@ -45,7 +45,7 @@ public final class GameActivity extends Activity {
         icon.setImageResource(getApplicationInfo().icon);
         cover.addView(icon,dp(96),dp(96));
         TextView title=new TextView(this);
-        title.setText("ONU POWER HOUSE");
+        title.setText("UNO POWER HOUSE");
         title.setTextSize(22);
         title.setLetterSpacing(.055f);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD,android.graphics.Typeface.BOLD_ITALIC);
@@ -168,7 +168,7 @@ public final class GameActivity extends Activity {
     }
     private void showStartupError() {
         new android.app.AlertDialog.Builder(this)
-            .setTitle("ONU Power House")
+            .setTitle("UNO Power House")
             .setMessage("গেম চালু হয়নি। Android System WebView আপডেট আছে কি না দেখুন, তারপর আবার চেষ্টা করুন।")
             .setPositiveButton("আবার চেষ্টা করুন", new DialogInterface.OnClickListener(){
                 @Override public void onClick(DialogInterface dialog,int which){recreate();}

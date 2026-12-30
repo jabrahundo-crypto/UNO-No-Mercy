@@ -66,7 +66,7 @@ function settings(){
   const toggle=(key,label)=>'<div class="between setting">'+label+'<button role="switch" aria-label="'+label+'" aria-checked="'+opt[key]+'" class="switch '+(opt[key]?'on':'')+'" data-do="'+key+'"></button></div>';
   openPanel('settings','সেটিংস','<div class="stack"><div>'+
     toggle('sound','গেমের সাউন্ড')+toggle('light','কম অ্যানিমেশন')+toggle('auto','খোলার সময় আপডেট দেখুন')+
-    '</div><div class="summary"><div class="between"><strong>ONU Power House</strong><small>v'+BUILD.version+'</small></div>'+
+    '</div><div class="summary"><div class="between"><strong>UNO Power House</strong><small>v'+BUILD.version+'</small></div>'+
     '<div class="small" id="note">'+esc(updateNote||'নতুন ভার্সন এলে গেমের ভেতরেই জানাবে।')+'</div>'+
     (latest?downloadLink():'<button class="soft" data-do="update" '+(checking?'disabled':'')+'>'+icon('update')+' আপডেট চেক করুন</button>')+
     '</div></div>');
@@ -76,7 +76,7 @@ function downloadLink(){return '<a class="cta" href="'+esc(latest.url)+'">'+icon
 function showUpdate(){
   if(panel || scene!=='home' || reminder===latest.version) return;
   reminder=latest.version;
-  openPanel('update','নতুন আপডেট এসেছে','<div class="stack"><p>ONU Power House '+esc(latest.version)+' ডাউনলোড করে ইনস্টল করুন।</p>'+downloadLink()+'<button class="soft" data-do="close">পরে দেখব</button></div>');
+  openPanel('update','নতুন আপডেট এসেছে','<div class="stack"><p>UNO Power House '+esc(latest.version)+' ডাউনলোড করে ইনস্টল করুন।</p>'+downloadLink()+'<button class="soft" data-do="close">পরে দেখব</button></div>');
 }
 function isNewer(tag){
   if(typeof tag!=='string' || !/^v?\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tag)) return false;
@@ -95,8 +95,9 @@ async function checkUpdate() {
     if(!res.ok && res.status!==404) throw Error();
     const r=res.ok?await res.json():{};
     const version=String(r.tag_name||'').replace(/^v/,'');
-    const asset=r.assets?.find(x=>x.name==='ONUPowerHouse-'+version+'.apk' &&
-      x.browser_download_url===releaseBase+'download/'+r.tag_name+'/'+x.name);
+    const matches=x=>x.browser_download_url===releaseBase+'download/'+r.tag_name+'/'+x.name;
+    const asset=r.assets?.find(x=>x.name==='UNOPowerHouse-'+version+'.apk' && matches(x)) ||
+      r.assets?.find(x=>x.name==='ONUPowerHouse-'+version+'.apk' && matches(x));
     if(asset && isNewer(r.tag_name) && !r.draft && !r.prerelease) {
       latest={version:r.tag_name,url:asset.browser_download_url};
       updateNote='নতুন ভার্সন ডাউনলোডের জন্য প্রস্তুত।';
@@ -128,11 +129,13 @@ const paint=c=>isTable()?tableFace(c):face(c);
 const interrupted=()=>online?.recovering || online?.departing;
 function rules(){
   if(isTable()) return openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
-    '<p><b class="gold">শুরু ও জয়</b><br>শুরুতে ৭টি কার্ড। আগে হাত খালি করুন। হাতে ২৫টি কার্ড জমলে বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
-    '<p><b class="gold">চাল দিন</b><br>মাঝের কার্ডের রং, নম্বর বা চিহ্ন মেলান। কার্ডে চাপলে তার কাজ দেখবেন। ওপরে টেনে খেলুন। মিল না থাকলে ডেক চাপুন। খেলার মতো কার্ড পাওয়া পর্যন্ত কার্ড উঠবে। তারপর নতুন কার্ডটি খেলুন।</p>'+
-    '<p><b class="gold">আক্রমণ</b><br>শেষ + কার্ডের সমান বা বড় + খেলুন। যেমন +৪ ও +৬ মিলে ১০। এবার +৬ বা +১০ দিয়ে বাড়ান অথবা ১০টি কার্ড নিয়ে পালা ছাড়ুন।</p>'+
-    '<p><b class="gold">ঐচ্ছিক হাত বদল</b><br>চালু থাকলে ৭ খেললে একজনের সঙ্গে হাত বদল করুন। ০ খেললে সবাই পরের জনকে হাত দেবেন। শেষ কার্ড খেললেই জয়।</p><p><b class="gold">ONU ডাকুন</b><br>দুই কার্ড থাকলে চাল দেওয়ার আগে ONU! চাপুন। ভুলে গেলে একটি কার্ড বাকি থাকতেও ডাকতে পারবেন। পরের চালের আগে অন্য কেউ ধরে ফেললে আপনাকে ২টি কার্ড নিতে হবে।</p>'+
-    '<p>জয়ের জন্য ৩০ পয়েন্ট। প্রতিপক্ষের প্রতি কার্ডে ১ ও বাদ পড়া প্রতিজনের জন্য ২৫ পয়েন্ট যোগ হয়।</p>'+
+    '<p><b class="gold">শুরু ও জয়</b><br>২–৪ জন। সবার হাতে ৭টি কার্ড। প্রথমে হাত খালি করলে অথবা শেষ পর্যন্ত একা টিকে থাকলে জয়। হাতে ২৫ বা বেশি কার্ড হলেই ওই খেলোয়াড় বাদ।</p>'+
+    '<p><b class="gold">সাধারণ চাল</b><br>মাঝের কার্ডের রং, নম্বর বা চিহ্নের সঙ্গে মিলিয়ে একটি কার্ড দিন। কালো Wild দিয়ে রং বদলাতে পারবেন। মিল না থাকলে ডেক থেকে খেলতে পারা পর্যন্ত কার্ড উঠবে। যে কার্ডটি মেলে সেটি খেলতে হবে।</p>'+
+    '<p><b class="gold">+ কার্ড জমা (Stacking)</b><br>আক্রমণ এলে শেষ + কার্ডের সমান বা বেশি মানের + কার্ড দিতে পারবেন। +২ → +৪ → +৬ → +১০ দেয়া যায়, উল্টো নয়। সব + যোগ হয়। পাল্টা কার্ড না দিলে জমা কার্ড সব নিতে হবে এবং চাল বাদ যাবে।</p>'+
+    '<p><b class="gold">০ ও ৭</b><br>সাধারণ নিয়মে ০ দিলে সবাই খেলার বর্তমান দিক অনুযায়ী পরের জনকে পুরো হাত দেবে। ৭ দিলে বেঁচে থাকা একজনকে বেছে তার সঙ্গে পুরো হাত বদলাতে হবে। শেষ কার্ড দিলে সঙ্গে সঙ্গে জয়। চাইলে ম্যাচের আগে হাত বদলের নিয়ম বন্ধ করতে পারেন।</p>'+
+    '<p><b class="gold">UNO!</b><br>দুটি কার্ড থাকলে চাল দেওয়ার আগে UNO! চাপুন। একটি বাকি থাকা অবস্থায় পরের চালের আগে ভুল ধরতে পারলে +২ কার্ড জরিমানা।</p>'+
+    '<p><b class="gold">বিশেষ কার্ড</b><br>Skip পরের পালা বাদ দেয়। Reverse খেলার দিক বদলায়। Skip All-এ আবার আপনার চাল। Discard All একই রঙের সব কার্ড নামায়। Wild Color Roulette-এ পরের খেলোয়াড় রং বেছে নেবে এবং সেই রং ওঠা পর্যন্ত কার্ড নেবে। Wild Reverse +4 দিক বদলে +৪ আক্রমণ করে; দুজনের খেলায় আক্রমণ আপনার দিকেই ফেরে।</p>'+
+    '<small>প্রোফাইলে পয়েন্ট কেবল UNO Power House-এর নিজস্ব রেকর্ড। একটি রাউন্ড জেতার শর্ত হাত খালি করা বা শেষ খেলোয়াড় হিসেবে টিকে থাকা।</small>'+
     cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
   openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
     '<p><b class="gold">জিতবেন যেভাবে</b><br>শুরুতে সবার ৬টি কার্ড। আগে হাত খালি করুন। হাতে ২২টি কার্ড জমলে আপনি বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
@@ -232,7 +235,7 @@ function mount() {
   scene='arena';seen='';selected=null;charged=false;
   app.innerHTML='<div class="arena '+(isTable()?'table-mode':'')+'"><header class="between head">'+
     button('leave','back','ম্যাচ থেকে বের হন')+
-    '<div class="gamelabel"><b>ONU</b> POWER HOUSE</div><div class="tools" id="actions"></div></header>'+
+    '<div class="gamelabel"><b>UNO</b> POWER HOUSE</div><div class="tools" id="actions"></div></header>'+
     '<div class="squad" id="opponents"></div>'+
     '<div class="table"><div class="orbit"></div><div class="packs">'+
     '<button id="pile" data-do="draw" aria-label="কার্ড নিন"><span class="backface">'+(isTable()?packLogo:icon('bolt'))+'</span><b id="cost"></b></button>'+
@@ -261,15 +264,15 @@ function players(){
     return '<div data-live="'+(p.mic?'on':'off')+'" class="player '+(v.out?'out':i===s.turn?'current':'')+'"><div class="unit" data-unit="'+i+'">'+portrait(p.avatar)+
       '<span class="total">'+(v.out?'×':bn(n))+'</span></div><strong>'+esc(p.name)+'</strong>'+
       '<small>'+(v.out?'বাদ':p.away?'সংযোগ নেই':(p.mic?'● ':'')+
-      (p.bot?'AI ':online?.lead===i?'Host ':'')+(isTable()?(n===1?'ONU!':i===s.turn?'চাল দিচ্ছেন':''):bn(v.charge)+'/৩ ⚡'))+'</small></div>';
+      (p.bot?'AI ':online?.lead===i?'Host ':'')+(isTable()?(n===1?'UNO!':i===s.turn?'চাল দিচ্ছেন':''):bn(v.charge)+'/৩ ⚡'))+'</small></div>';
   }).join('');
   const me=s.players[seat];
   if(isTable()){
     const missing=s.call>=0 && !me.out && !interrupted(), mine=s.call===seat;
-    const callButton=missing ? '<button data-do="declare" class="soft '+(mine?'call':'catch')+'">'+(mine?'ONU!':'ধরুন +২')+'</button>' :
-      myTurn() && me.hand.length===2?'<button data-do="arm" class="soft call '+(armed?'armed':'')+'">'+(armed?'ONU ✓':'ONU!')+'</button>':
-      me.hand.length===1?'<small class="gold">ONU!</small>':'';
-    $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২৫</small></b></div>'+
+    const callButton=missing ? '<button data-do="declare" class="soft '+(mine?'call':'catch')+'">'+(mine?'UNO!':'ধরুন +২')+'</button>' :
+      myTurn() && me.hand.length===2?'<button data-do="arm" class="soft call '+(armed?'armed':'')+'">'+(armed?'UNO ✓':'UNO!')+'</button>':
+      me.hand.length===1?'<small class="gold">UNO!</small>':'';
+    $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>'+(me.out?'বাদ · দর্শক':'আপনি · '+bn(me.hand.length)+'<small> / ২৫</small>')+'</b></div>'+
       '<div class="tools">'+callButton+
       (online?(!callButton && online.host?'<small class="gold host-note">Host</small>':'')+'<button class="soft" data-do="rules">নিয়ম</button>':
       callButton?'':'<small>হাত দেখতে পাশে টানুন</small>')+'</div>';
@@ -286,7 +289,7 @@ function moveText(){
   const s=game, a=s.last;
   if(!a) return isTable()?'রং, নম্বর বা চিহ্ন মেলান':'প্রাণী, নম্বর বা চিহ্ন মেলান';
   const name=a.by===seat?'আপনি':people[a.by].name;
-  if(a.type==='catch')return people[a.target].name+' · ONU ডাকেননি · +২';
+  if(a.type==='catch')return people[a.target].name+' · UNO ডাকেননি · +২';
   if(a.out) return name+' বাদ পড়েছেন';
   if(a.type==='color') return name+' · '+colors[s.clan]+' · '+bn(a.n)+'টি নিয়েছেন';
   if(a.type==='take') return name+' '+bn(a.n)+'টি কার্ড নিয়েছেন';
@@ -367,13 +370,13 @@ function renderHand(){
 }
 function control(){
   const c=hand().find(x=>x.id===selected);
-  const ok=playable(c) && c;
+  const ok=!!c && playable(c);
   const can=hand().some(playable);
   if(isTable()){
     const hint=interrupted()?'সংযোগের জন্য অপেক্ষা করুন':game.roulette && myTurn()?'যে রং ওঠা পর্যন্ত কার্ড নেবেন':c?(game.swaps===false&&['0','7'].includes(c.kind)?'সাধারণ নম্বর কার্ড।':tableHint(c)):
       !myTurn()?'কার্ডে চাপলে তার কাজ দেখবেন':game.drawn!=null?'নতুন কার্ডটি খেলুন':
       game.debt?(can?'সমান বা বড় + কার্ড খেলুন':'আক্রমণের কার্ড নিন'):
-      can?'চাল দিতে কার্ড ওপরে টানুন':'মিল নেই। ডেক থেকে কার্ড নিন।';
+      can?'কার্ড চাপুন, তারপর চাল দিন বা ওপরে টানুন':'মিল নেই। ডেক থেকে কার্ড নিন।';
     $('#control').innerHTML='<div class="hint">'+esc(hint)+'</div>'+
       (myTurn() && game.roulette?cta('roulette','রং বাছুন','shift'):ok?cta('play','চাল দিন','bolt'):
        myTurn() && Arena.canTake(game)?cta('draw',game.debt?bn(game.debt)+'টি নিন':'কার্ড নিন','cards',can?'violet':''):'');

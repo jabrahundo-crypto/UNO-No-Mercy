@@ -1,4 +1,4 @@
-name: ONU Power House Android
+name: UNO Power House Android
 on:
   push:
     branches: [main]
@@ -62,8 +62,8 @@ jobs:
           ONU_KEY_PASSWORD: ${{ secrets.ONU_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
-          name: ONU-Power-House-Android
-          path: out/ONUPowerHouse*.apk
+          name: UNO-Power-House-Android
+          path: out/UNOPowerHouse*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         with:

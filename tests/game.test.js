@@ -172,3 +172,28 @@ test('Last-card calls, timely challenges, two-card penalty and expiry on next pl
   play(safe,'2');
   assert.ok(!G.act(safe,2,{type:'catch',rev:2}));
 });
+
+test('Mercy threshold, ordinary 0/7 when disabled, skip-all, and final action win',()=>{
+  const mk=(id,clan,kind)=>({id,clan,kind}), put=(s,c,fields={})=> {
+    s.players[s.turn].hand.unshift(c);
+    return G.act(s,s.turn,{type:'play',id:c.id,rev:s.revision,...fields});
+  };
+  const s=G.startTable(4);s.swaps=false;
+  const p=s.players[0].hand.length, h=s.players[1].hand;
+  assert.ok(put(s,mk(400,s.clan,'7')));
+  assert.equal(s.players[0].hand.length,p);assert.equal(s.players[1].hand,h);
+  assert.ok(put(s,mk(401,s.clan,'0')));
+  assert.equal(s.players[1].hand.length,7);assert.equal(s.turn,2);
+  assert.ok(put(s,mk(402,s.clan,'again')));
+  assert.equal(s.turn,2);
+  s.players[2].hand=[mk(405,s.clan,'skip')];
+  assert.ok(G.act(s,2,{type:'play',id:405,rev:s.revision}));
+  assert.equal(s.winner,2);
+  const d=G.startTable(3);
+  while(d.players[1].hand.length<24)d.players[1].hand.push(d.draw.pop());
+  assert.ok(put(d,mk(411,d.clan,'double')));
+  assert.ok(G.act(d,1,{type:'take',rev:d.revision}));
+  assert.equal(d.players[1].out,true);
+  assert.equal(d.last.n,1);
+  assert.equal(d.turn,2);
+});

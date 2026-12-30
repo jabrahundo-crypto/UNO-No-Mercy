@@ -29,6 +29,7 @@ async def test():
                 assert box['x']>=-1 and box['y']>=-2 and box['x']+box['width']<=p.viewport_size['width']+2 and box['y']+box['height']<=p.viewport_size['height']+2,(sel,box,p.viewport_size)
         Path('out/screens').mkdir(parents=True,exist_ok=True)
         p=await device(390,844)
+        assert await p.locator('.home .logo').get_attribute('aria-label')=='UNO Power House'
         await click(p,'profile')
         await p.locator('#name').fill('রানা')
         await p.locator('[data-avatar="2"]').click()
@@ -37,6 +38,8 @@ async def test():
         assert await p.locator('.profile strong').inner_text()=='রানা'
         await click(p,'powers')
         assert await p.locator('.guide .printed').count()==12
+        assert await p.locator('.guide .wild-print').count()==4
+        print('PASS brand spelling and wild card styling')
         await p.screenshot(path='out/screens/cards.png',animations='disabled')
         await click(p,'close')
         for w,h in [(320,568),(360,640),(390,844),(412,915),(844,390),(640,360),(568,320)]:
@@ -142,19 +145,26 @@ async def test():
         q=await device(390,844)
         assert await q.evaluate("isNewer('v1.10.0') && !isNewer('1.0.0') && !isNewer('v9-beta')")
         await q.unroute('https://api.github.com/**')
-        bad={'tag_name':'v1.2.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.2.0/ONUPowerHouse-1.0.0.apk")]}
+        bad={'tag_name':'v1.3.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.3.0/ONUPowerHouse-1.0.0.apk")]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=bad,headers={'Access-Control-Allow-Origin':'*'}))
         await q.evaluate("checkUpdate()")
         await q.wait_for_function("()=>!checking")
         assert await q.evaluate("!latest && !document.querySelector('#sheet a')")
         await q.unroute('https://api.github.com/**')
-        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.2.0/ONUPowerHouse-1.2.0.apk'
-        data={'tag_name':'v1.2.0','assets':[dict(name='ONUPowerHouse-1.2.0.apk',browser_download_url=url)]}
+        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.3.0/UNOPowerHouse-1.3.0.apk'
+        data={'tag_name':'v1.3.0','assets':[dict(name='UNOPowerHouse-1.3.0.apk',browser_download_url=url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()
         assert await q.locator('#sheet a').get_attribute('href')==url
-        print('PASS mocked release check and expected GitHub APK link')
+        await q.unroute('https://api.github.com/**')
+        fallback_url=url.replace('UNOPowerHouse','ONUPowerHouse')
+        fallback={'tag_name':'v1.3.0','assets':[dict(name='ONUPowerHouse-1.3.0.apk',browser_download_url=fallback_url)]}
+        await q.route('https://api.github.com/**',lambda r:r.fulfill(json=fallback,headers={'Access-Control-Allow-Origin':'*'}))
+        await q.reload()
+        await q.locator('#sheet a').wait_for()
+        assert await q.locator('#sheet a').get_attribute('href')==fallback_url
+        print('PASS mocked release checks with both corrected and compatibility APK names')
         await browser.close()
     await runner.cleanup()
     assert not issues,issues

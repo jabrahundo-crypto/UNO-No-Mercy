@@ -32,9 +32,9 @@ if [[ ! -f "$key" ]]; then
     suffix="-test"
     export ONU_KEY_PASSWORD="$(openssl rand -hex 24)"
     keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass:env ONU_KEY_PASSWORD \
-        -alias onu -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=ONU Power House Test" -noprompt
+        -alias onu -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=UNO Power House Test" -noprompt
 fi
-apk="out/ONUPowerHouse-$version$suffix.apk"
+apk="out/UNOPowerHouse-$version$suffix.apk"
 "$bt/apksigner" sign --ks "$key" --ks-pass env:ONU_KEY_PASSWORD --out "$apk" "$tmp/unsigned.apk"
 "$bt/apksigner" verify --verbose --print-certs "$apk"
 sha256sum "$apk"
