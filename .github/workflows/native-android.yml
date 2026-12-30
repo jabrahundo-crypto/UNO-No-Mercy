@@ -2,7 +2,7 @@ name: Android background voice smoke
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/native-android.yml','android/**','web/native.js','web/relay.js','tests/native_android.py','tests/native_guest.mjs']
+    paths: ['.github/workflows/native-android.yml','android/**','web/native.js','web/relay.js','tests/native_android.py','tests/native_guest.mjs','scripts/build.sh']
   workflow_dispatch:
 permissions:
   contents: read

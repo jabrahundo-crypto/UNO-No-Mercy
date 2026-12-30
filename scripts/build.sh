@@ -15,7 +15,7 @@ cp out/ONUPowerHouse.html "$tmp/assets/index.html"
 "$bt/aapt2" compile --dir android/res -o "$tmp/res.zip"
 "$bt/aapt2" link -I "$api" --manifest android/AndroidManifest.xml -A "$tmp/assets" \
     --version-code "$number" --version-name "$version" -o "$tmp/app.apk" "$tmp/res.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$api" -d "$tmp/classes" android/src/*.java
+javac -encoding UTF-8 --release 8 -classpath "$api" -d "$tmp/classes" android/src/*.java
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 "$bt/d8" --lib "$api" --min-api 26 --output "$tmp/dex" "$tmp/classes.jar"
 zip -q -j "$tmp/app.apk" "$tmp/dex/classes.dex"
