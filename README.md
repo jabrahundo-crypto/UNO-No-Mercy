@@ -4,7 +4,7 @@ Original mobile card battle for 2–4 players. Build your hand, strike with spec
 
 ## Android
 
-The [stable releases page](https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/latest) contains the signed APK when a stable release is published.
+[Download signed Android APK 1.1.0](https://github.com/jabrahundo-crypto/UNO-No-Mercy/raw/refs/heads/main/downloads/ONUPowerHouse-1.1.0.apk) · [Stable releases](https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/latest). Install version 1.1.0 on all phones before creating a room.
 
 ## অনলাইনে খেলুন
 

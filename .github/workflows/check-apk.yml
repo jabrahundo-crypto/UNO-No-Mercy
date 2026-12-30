@@ -38,8 +38,14 @@ jobs:
           echo '992a45a96c7fdbea013579a5e558901331c77f864414f88d021c5c43281ff7df  downloads/ONUPowerHouse-1.0.1.apk' | sha256sum -c -
           "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
           grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10001' versionName='1.0.1'" "$RUNNER_TEMP/manifest"
+          apk=downloads/ONUPowerHouse-1.1.0.apk
+          sha256sum -c downloads/ONUPowerHouse-1.1.0.sha256
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
+          grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10100' versionName='1.1.0'" "$RUNNER_TEMP/manifest"
+          node scripts/portable.mjs
+          unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
   upgrade:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Test signed ONU Power House 1.0.1 upgrade'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release signed ONU Power House 1.1.0'
     needs: verify-download
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -88,7 +94,7 @@ jobs:
           adb shell svc power stayon true
           adb shell wm dismiss-keyguard || true
           sleep 8
-          for ver in 1.0.0 1.0.1; do
+          for ver in 1.0.1 1.1.0; do
             adb install -r "downloads/ONUPowerHouse-$ver.apk"
             adb shell dumpsys package "$pkg" > "$RUNNER_TEMP/installed"
             grep -F "versionName=$ver" "$RUNNER_TEMP/installed"
@@ -100,15 +106,15 @@ jobs:
               sleep 3
               adb exec-out screencap -p > "$pic"
               size=$(stat -c%s "$pic")
-              if [ "$ver" = 1.0.1 -a "$i" = 1 ]; then cp "$pic" upgrade-screens/cold.png; fi
+              if [ "$ver" = 1.1.0 -a "$i" = 1 ]; then cp "$pic" upgrade-screens/cold.png; fi
               echo "Frame $i for $ver has $size bytes"
-              if [ "$size" -gt 80000 ] || [ "$ver" = 1.0.0 -a "$i" -ge 4 ]; then break; fi
+              if [ "$size" -gt 80000 ] || [ "$ver" = 1.0.1 -a "$i" -ge 4 ]; then break; fi
             done
             adb logcat -d -v brief | grep -iE "CONSOLE|appassets|FATAL EXCEPTION|AndroidRuntime|ONUApp|onupowerhouse|ANR in|SIG[A-Z]+ [0-9]|chromium.*ERROR|[EF]/libc|Binder:|TransactionTooLarge|lowmemorykiller|crash_dump|force finish" | cut -c 1-280 | tail -80 || true
             adb shell dumpsys activity exit-info "$pkg" | head -60 || true
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             adb shell pidof "$pkg"
-            if [ "$ver" = 1.0.1 ]; then
+            if [ "$ver" = 1.1.0 ]; then
               test "$size" -gt 80000
               python3 - <<'PY'
           import re, subprocess, time, xml.etree.ElementTree as xml
@@ -116,7 +122,7 @@ jobs:
           def adb(*args):
               return subprocess.check_output(['adb',*args],timeout=22)
           def locate(label, tap=True):
-              for i in range(3):
+              for i in range(8):
                   adb('shell','uiautomator','dump','/sdcard/screen.xml')
                   doc=xml.fromstring(adb('exec-out','cat','/sdcard/screen.xml'))
                   for node in doc.iter('node'):
@@ -136,6 +142,12 @@ jobs:
           locate('নতুন ম্যাচ শুরু')
           locate('আপনার চাল',False)
           Path('upgrade-screens/match.png').write_bytes(adb('exec-out','screencap','-p'))
+          adb('shell','input','keyevent','4')
+          locate('হোমে ফিরুন')
+          locate('অনলাইনে খেলুন')
+          locate('Create Room')
+          locate('ROOM CODE',False)
+          Path('upgrade-screens/connected-room.png').write_bytes(adb('exec-out','screencap','-p'))
           PY
             fi
             adb shell am force-stop "$pkg"
@@ -146,3 +158,19 @@ jobs:
           name: Upgrade-screens
           path: upgrade-screens/
           retention-days: 3
+
+  release:
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Release signed ONU Power House 1.1.0'
+    needs: [verify-download, upgrade]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Publish signed Android update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1.0 downloads/ONUPowerHouse-1.1.0.apk downloads/ONUPowerHouse-1.1.0.sha256 --target "$GITHUB_SHA" --title "ONU Power House 1.1.0" --notes "Private friend rooms, live text and voice chat, updated original card art, optional hand swapping, and reconnection. Both players must upgrade. The public relay is best effort. Tested with two separate CI runners and synthetic microphones." --latest
