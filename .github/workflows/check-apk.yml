@@ -133,7 +133,21 @@ jobs:
           adb shell settings put secure anr_show_background 0 || true
           adb shell svc power stayon true
           adb shell wm dismiss-keyguard || true
-          sleep 8
+          # A fresh Play Services image can restart the fonts provider during
+          # its first RCS update. Android then kills connected WebView apps.
+          # Finish that boot work before opening either version of the game.
+          provider_pid() { adb shell pidof com.google.android.gms.persistent 2>/dev/null | tr -d '\r' || true; }
+          initial_pid=$(provider_pid)
+          for n in $(seq 1 30); do
+            sleep 3
+            current_pid=$(provider_pid)
+            if [ -z "$initial_pid" ]; then initial_pid="$current_pid"; continue; fi
+            if [ -n "$current_pid" ] && [ "$current_pid" != "$initial_pid" ]; then
+              echo "First-boot provider restart completed"
+              break
+            fi
+          done
+          sleep 10
           version=$(sed -n "s/.*version:'\([0-9.]*\)'.*/\1/p" web/version.js)
           adb install -g downloads/UNOPowerHouse-1.4.3.apk
           test "$version" = "1.4.4"
