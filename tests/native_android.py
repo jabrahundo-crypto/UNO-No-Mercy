@@ -40,6 +40,23 @@ def mark(name):(ROOT/name).touch()
 p=None
 try:
     adb('shell','am','start','-W','-n',PKG+'/.GameActivity',timeout=45)
+    if '--seed-save' in sys.argv:
+        locate('অফলাইনে খেলুন')
+        locate('নতুন ম্যাচ শুরু')
+        locate('ম্যাচ থেকে বের হন',False)
+        time.sleep(2)
+        pic('offline-before')
+        adb('shell','am','force-stop',PKG)
+        print('PASS started an offline match before the update')
+        sys.exit(0)
+    if '--check-save' in sys.argv:
+        locate('ম্যাচে ফিরুন')
+        locate('আগের ম্যাচে ফিরুন')
+        locate('ম্যাচ থেকে বের হন',False)
+        pic('offline-after')
+        print('PASS resumed the existing offline match after the signed update')
+        adb('shell','am','force-stop',PKG)
+        adb('shell','am','start','-W','-n',PKG+'/.GameActivity',timeout=45)
     locate('অনলাইনে খেলুন');locate('Create Room')
     code=locate(r'[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}',False)
     pic('room')

@@ -312,7 +312,7 @@ function enter(mode,invite){
       chat.push({name:people[data.i].name,text:data.text});
       if(chat.length>60)chat.shift();
       if(panel==='chat') messages();
-      else {unread++;$('[data-do=chat]')?.classList.add('dot');toast(people[data.i].name+' · '+[...data.text].slice(0,44).join(''));}
+      else {unread++;toolbar();toast(people[data.i].name+' · '+[...data.text].slice(0,44).join(''));}
     }
     if(type==='sync'){
       people=r.people;seat=r.seat;

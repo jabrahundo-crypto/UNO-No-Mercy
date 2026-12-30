@@ -174,8 +174,10 @@ async def test():
         await click(g,'chat')
         await g.locator('#msg').fill('বাংলা <b>hello</b>')
         await g.locator('#say button').click()
+        await p.locator('[data-do=chat].dot').wait_for()
         await click(p,'chat')
         await p.locator('#messages p').wait_for()
+        assert await p.locator('[data-do=chat].dot').count()==0
         assert 'বাংলা' in await p.locator('#messages').inner_text()
         assert await p.locator('#messages b').count()==0
         await click(g,'close')
