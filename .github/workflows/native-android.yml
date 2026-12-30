@@ -1,0 +1,66 @@
+name: Android background voice smoke
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-android.yml','android/**','web/native.js','web/relay.js','tests/native_android.py','tests/native_guest.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  background:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build test package and exercise minimized Android voice
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          img="system-images;android-34;google_apis;x86_64"
+          sdkmanager --install "emulator" "$img" "platforms;android-35" "build-tools;35.0.0" > "$RUNNER_TEMP/sdk-log"
+          bash scripts/build.sh
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-native"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" native-test
+          dest="$ANDROID_AVD_HOME/uno.avd"
+          echo no | avdmanager create avd -f -n uno -k "$img" -p "$dest" -d pixel_4
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$dest" > "$ANDROID_AVD_HOME/uno.ini"
+          if [ ! -w /dev/kvm ]; then sudo chgrp "$(id -gn)" /dev/kvm; sudo chmod g+rw /dev/kvm; fi
+          emulator -avd uno -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 > native-test/emulator.log 2>&1 &
+          emu=$!
+          trap 'adb logcat -d -v brief > native-test/logcat.txt || true; tail -30 native-test/emulator.log || true; adb emu kill || true' EXIT
+          adb start-server
+          for n in $(seq 1 80); do
+            kill -0 "$emu"
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb shell input keyevent 82
+          adb shell wm size 720x1440
+          adb shell wm density 300
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put secure anr_show_background 0 || true
+          adb shell svc power stayon true
+          adb shell wm dismiss-keyguard || true
+          sleep 8
+          adb install -g out/UNOPowerHouse-1.3.0-test.apk
+          python3 tests/native_android.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Android-background-test
+          path: native-test/
+          retention-days: 3
