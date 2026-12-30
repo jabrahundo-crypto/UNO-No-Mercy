@@ -51,10 +51,14 @@ jobs:
           sha256sum -c downloads/UNOPowerHouse-1.3.0.sha256
           "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
           grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10300' versionName='1.3.0'" "$RUNNER_TEMP/manifest"
+          apk=downloads/UNOPowerHouse-1.4.0.apk
+          sha256sum -c downloads/UNOPowerHouse-1.4.0.sha256
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
+          grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10400' versionName='1.4.0'" "$RUNNER_TEMP/manifest"
           node scripts/portable.mjs
           unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
   upgrade:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release signed UNO Power House 1.3.0'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release signed UNO Power House 1.4.0'
     needs: verify-download
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -62,7 +66,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Upgrade 1.2.0 to 1.3.0 on the same Android 14 emulator
+      - name: Upgrade 1.3.0 to 1.4.0 on the same Android 14 emulator
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -103,7 +107,7 @@ jobs:
           adb shell svc power stayon true
           adb shell wm dismiss-keyguard || true
           sleep 8
-          for ver in 1.2.0 1.3.0; do
+          for ver in 1.3.0 1.4.0; do
             apk="downloads/UNOPowerHouse-$ver.apk"
             adb install -r "$apk"
             adb shell dumpsys package "$pkg" > "$RUNNER_TEMP/installed"
@@ -116,15 +120,15 @@ jobs:
               sleep 3
               adb exec-out screencap -p > "$pic"
               size=$(stat -c%s "$pic")
-              if [ "$ver" = 1.3.0 -a "$i" = 1 ]; then cp "$pic" upgrade-screens/cold.png; fi
+              if [ "$ver" = 1.4.0 -a "$i" = 1 ]; then cp "$pic" upgrade-screens/cold.png; fi
               echo "Frame $i for $ver has $size bytes"
-              if [ "$size" -gt 80000 ] || [ "$ver" = 1.2.0 -a "$i" -ge 4 ]; then break; fi
+              if [ "$size" -gt 80000 ] || [ "$ver" = 1.3.0 -a "$i" -ge 4 ]; then break; fi
             done
             adb logcat -d -v brief | grep -iE "CONSOLE|appassets|FATAL EXCEPTION|AndroidRuntime|ONUApp|onupowerhouse|ANR in|SIG[A-Z]+ [0-9]|chromium.*ERROR|[EF]/libc|Binder:|TransactionTooLarge|lowmemorykiller|crash_dump|force finish" | cut -c 1-280 | tail -80 || true
             adb shell dumpsys activity exit-info "$pkg" | head -60 || true
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             adb shell pidof "$pkg"
-            if [ "$ver" = 1.3.0 ]; then
+            if [ "$ver" = 1.4.0 ]; then
               test "$size" -gt 80000
               python3 - <<'PY'
           import re, subprocess, time, xml.etree.ElementTree as xml
@@ -181,7 +185,7 @@ jobs:
           retention-days: 3
 
   release:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'Release signed UNO Power House 1.3.0'
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Release signed UNO Power House 1.4.0'
     needs: verify-download
     runs-on: ubuntu-latest
     permissions:
@@ -195,10 +199,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/compat"
-          cp downloads/UNOPowerHouse-1.3.0.apk "$RUNNER_TEMP/compat/ONUPowerHouse-1.3.0.apk"
-          gh release create v1.3.0 downloads/UNOPowerHouse-1.3.0.apk downloads/UNOPowerHouse-1.3.0.sha256 "$RUNNER_TEMP/compat/ONUPowerHouse-1.3.0.apk" --target "$GITHUB_SHA" --title "UNO Power House 1.3.0" --notes "New native Android friend-room audio service: keep live voice connected while minimized; mute or leave via the privacy notification. Redesigned original cards, app icon, game table and controls; finger-tracked swipe with smoother animations. Retains the existing signed application identity and multiplayer protocol. Android emulator and browser tests cover room join, background voice packets, mute and gameplay; physical-device voice quality, battery restrictions and third-party relay uptime may vary. Quick Match background voice is not supported. The compatibility APK filename contains identical signed bytes." --latest
+          cp downloads/UNOPowerHouse-1.4.0.apk "$RUNNER_TEMP/compat/ONUPowerHouse-1.4.0.apk"
+          gh release create v1.4.0 downloads/UNOPowerHouse-1.4.0.apk downloads/UNOPowerHouse-1.4.0.sha256 "$RUNNER_TEMP/compat/ONUPowerHouse-1.4.0.apk" --target "$GITHUB_SHA" --title "UNO Power House 1.4.0 • Gold Edition" --notes "Gold Edition: original faceted crown logo, launcher icon and colour-coded card art; custom 168-card deck and weighted score, 2–6 player offline and friend rooms, visible roulette draw sequence, existing card swipe and Android background voice retained. All friend-room participants must install Gold Edition (new room protocol and state). Old offline rounds and experimental four-seat Quick Match remain compatible with the legacy deck. Same signing identity, can install as an update. Physical handset quality and battery restrictions still vary; Quick Match background voice is not supported." --latest
           gh release view --json tagName,isDraft,isPrerelease,assets > "$RUNNER_TEMP/published.json"
-          node -e 'const r=require(process.argv[1]);if(r.tagName!=="v1.3.0"||r.isDraft||r.isPrerelease||!r.assets.some(a=>a.name==="UNOPowerHouse-1.3.0.apk")||!r.assets.some(a=>a.name==="ONUPowerHouse-1.3.0.apk"))process.exit(1);console.log("Verified latest release:",r.tagName,r.assets.map(a=>a.name))' "$RUNNER_TEMP/published.json"
+          node -e 'const r=require(process.argv[1]);if(r.tagName!=="v1.4.0"||r.isDraft||r.isPrerelease||!r.assets.some(a=>a.name==="UNOPowerHouse-1.4.0.apk")||!r.assets.some(a=>a.name==="ONUPowerHouse-1.4.0.apk"))process.exit(1);console.log("Verified latest release:",r.tagName,r.assets.map(a=>a.name))' "$RUNNER_TEMP/published.json"
           mkdir -p "$RUNNER_TEMP/published"
-          gh release download v1.3.0 --pattern 'UNOPowerHouse-1.3.0.apk' --dir "$RUNNER_TEMP/published"
-          cmp downloads/UNOPowerHouse-1.3.0.apk "$RUNNER_TEMP/published/UNOPowerHouse-1.3.0.apk"
+          gh release download v1.4.0 --pattern 'UNOPowerHouse-1.4.0.apk' --dir "$RUNNER_TEMP/published"
+          cmp downloads/UNOPowerHouse-1.4.0.apk "$RUNNER_TEMP/published/UNOPowerHouse-1.4.0.apk"
