@@ -209,6 +209,7 @@ public final class GameActivity extends Activity {
         super.onResume();
         visible=true;
         game.onResume();
+        if(roomBridge!=null)roomBridge.refreshRoute();
         if(roomBridge!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)roomBridge.permissionResult(true);
     }
     @Override protected void onPause() {

@@ -36,6 +36,7 @@
       this.relay=true;this.native=!!root.NativeRoom;this.voice=new RelayVoice(this,ctx);
       this.known=new Map();this.lastSpoke=new Map();this.voiceN=0;
       this.retries=0;
+      this.outputChoice='auto';this.outputDevice='system';
     }
     async open(mode,invite){
       this.host=mode==='create';this.quick=false;
@@ -78,6 +79,7 @@
       ws.onopen=()=>{
         if(ws!==this.bus||this.closed)return;
         clearTimeout(this.openTimer);this.retries=0;
+        if(this.native)root.NativeRoom.output(this,this.outputChoice);
         if(this.host){
           if(!this.people.length)this.people=[this.profile];
           const resumed=this.recovering;
@@ -165,8 +167,17 @@
             if(ws!==this.bus||l.dead)return;
             this.setSound(obj.sound,Promise.resolve(mk));
           }
-          this.routes=obj.routes;this.ticket=obj.ticket;this.swaps=obj.swaps!==false;
-          if(!obj.state){this.recovering=false;this.until=0;}
+          this.ticket=obj.ticket;this.swaps=obj.swaps!==false;
+          if(!obj.state){
+            // Hosts compact lobby seats on leave. Follow the participant
+            // across this change rather than muting the new occupant.
+            const earlier=this.routes||[];
+            if(earlier.length>obj.routes.length){
+              this.muted=new Set([...this.muted].map(i=>earlier[i]?obj.routes.indexOf(earlier[i]):-1).filter(i=>i>=0));
+            }
+            this.recovering=false;this.until=0;
+          }
+          this.routes=obj.routes;
         }
         this.update(l,obj);
         if(!this.host&&obj.t==='sync'&&this.people.length){this.until=0;this.joined=true;}
@@ -214,6 +225,11 @@
       }
       if(!this.state)this.tickets=this.people.map((p,k)=>k===this.seat?null:this.tickets[k]||token(28));
       super.broadcast();
+    }
+    listen(enabled){
+      if(enabled && !this.native)this.voice.resume();
+      super.listen(enabled);
+      if(enabled && this.native)root.NativeRoom.output(this,this.outputChoice);
     }
     listenForReturns(){
       // The session stays on this channel. A new host advertises its own key.

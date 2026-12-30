@@ -28,13 +28,14 @@ public final class RoomBridge implements NativeVoice.Events {
             if(disposed)return;
             if(!room&&!activity.roomVisible()){event(id,"close","");return;}
             cut();token=id;room=true;active=this;
+            activity.setVolumeControlStream(android.media.AudioManager.STREAM_VOICE_CALL);
             try{
                 if(RoomVoiceService.instance==null){
                     activity.startForegroundService(new Intent(activity,RoomVoiceService.class));
                 }
                 RoomWire[] holder=new RoomWire[1];
                 RoomWire w=new RoomWire(url,new RoomWire.Listener(){
-                    public void open(){if(wire==holder[0])event(id,"open","");}
+                    public void open(){if(wire==holder[0]){event(id,"open","");main.post(RoomBridge.this::refreshRoute);}}
                     public void text(String value){
                         if(wire!=holder[0]||value.length()>36000)return;
                         try{JSONObject o=new JSONObject(value);if("voice".equals(o.optString("to"))){voice.receive(o);return;}}catch(Exception ignored){return;}
@@ -58,6 +59,19 @@ public final class RoomBridge implements NativeVoice.Events {
     @JavascriptInterface public void close(int id){main.post(()->{if(id==token){cut();}});}
     @JavascriptInterface public void endRoom(){main.post(()->finish(false));}
     @JavascriptInterface public void config(int id,String json){if(id==token&&room&&json!=null&&json.length()<2500)voice.configure(json);}
+    @JavascriptInterface public void output(int id,String mode){
+        main.post(()->{
+            RoomVoiceService s=RoomVoiceService.instance;
+            if(s!=null && activeRoom() && token==id)s.chooseRoute(mode);
+        });
+    }
+    void refreshRoute(){
+        RoomVoiceService s=RoomVoiceService.instance;
+        if(s!=null && activeRoom())s.refreshRoute();
+    }
+    void routeChanged(String choice,String actual){
+        if(activeRoom())event(token,"route",choice+"/"+actual);
+    }
     @JavascriptInterface public boolean talking(String id){return voice.talking(id);}
     @JavascriptInterface public void requestMic(int id,int request){
         main.post(()->{
@@ -84,7 +98,7 @@ public final class RoomBridge implements NativeVoice.Events {
     @Override public void micReady(int req,boolean ok){
         main.post(()->{
             if(!room||disposed)return;
-            if(!ok)micNotificationOff();
+            if(!ok)micNotificationOff();else refreshRoute();
             activity.evaluateRoom("window.__nativeMicResult("+req+","+ok+")");
         });
     }
@@ -96,6 +110,7 @@ public final class RoomBridge implements NativeVoice.Events {
     void serviceStopped(){if(room)finish(true);}
     private void cut(){RoomWire w=wire;wire=null;voice.clear();pending=-1;micNotificationOff();if(w!=null)w.close();}
     private void finish(boolean notify){
+        if(room)activity.setVolumeControlStream(android.media.AudioManager.USE_DEFAULT_STREAM_TYPE);
         room=false;main.removeCallbacks(pulse);cut();token=-1;
         if(active==this)active=null;
         activity.stopService(new Intent(activity,RoomVoiceService.class));

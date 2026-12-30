@@ -72,11 +72,11 @@ final class NativeVoice {
         }catch(Exception ignored){}
     }
     private void detect(String id,byte[] b){for(int i=0;i<b.length;i+=8){if(Math.abs(VoiceCodec.unpack(b[i]))>650){talk.put(id,android.os.SystemClock.elapsedRealtime());break;}}}
-    private void send(byte[] b){
-        Config c=config;if(!c.send||c.key.length!=32||capture==null)return;
+    private void send(Capture sender,byte[] b){
+        Config c=config;if(!c.send||c.key.length!=32||capture!=sender)return;
         try{
             long n=sequence.incrementAndGet();byte[] iv=VoiceCodec.nonce(),encrypted=VoiceCodec.crypt(true,c.key,iv,c.own,n,b);
-            if(config!=c||capture==null)return;
+            if(config!=c||capture!=sender)return;
             detect(c.own,b);
             JSONObject m=new JSONObject().put("f",c.own).put("to","voice").put("n",n)
                 .put("iv",Base64.getEncoder().encodeToString(iv)).put("data",Base64.getEncoder().encodeToString(encrypted));
@@ -115,7 +115,7 @@ final class NativeVoice {
                     if(n<0)break;if(n==0)continue;
                     for(int i=0;i<n&&running;i++){sum+=pcm[i]/32768.0;count++;phase+=VoiceCodec.RATE;
                         if(phase>=rate){phase-=rate;packet[pos++]=VoiceCodec.pack(sum/count);sum=0;count=0;
-                            if(pos==packet.length){send(packet);pos=0;}}}
+                            if(pos==packet.length){send(this,packet);pos=0;}}}
                 }
             }catch(Exception ignored){}finally{
                 record=null; boolean unexpected;
@@ -127,28 +127,51 @@ final class NativeVoice {
         }
     }
     private final class Playback implements Runnable {
+        private AudioTrack openTrack(int rate) {
+            try {
+                int min=AudioTrack.getMinBufferSize(rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
+                if(min<=0)return null;
+                AudioTrack t=new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(Math.max(min,VoiceCodec.LENGTH*2*2*(rate/VoiceCodec.RATE))).setTransferMode(AudioTrack.MODE_STREAM).build();
+                if(t.getState()==AudioTrack.STATE_INITIALIZED)return t;
+                t.release();
+            } catch(RuntimeException ignored) {}
+            return null;
+        }
         volatile boolean running=true;volatile AudioTrack track;
         void stop(){running=false;AudioTrack t=track;if(t!=null)try{t.pause();t.flush();}catch(Exception ignored){}}
         @Override public void run(){
             AudioTrack local=null;
             try{
                 Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
-                int min=AudioTrack.getMinBufferSize(VoiceCodec.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-                if(min<=0)return;
-                local=new AudioTrack.Builder()
-                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(VoiceCodec.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-                    .setBufferSizeInBytes(Math.max(min,VoiceCodec.LENGTH*2*3)).setTransferMode(AudioTrack.MODE_STREAM).build();
-                if(!running||local.getState()!=AudioTrack.STATE_INITIALIZED)return;track=local;local.play();
-                short[] out=new short[VoiceCodec.LENGTH];int[] sum=new int[VoiceCodec.LENGTH];
+                local=openTrack(VoiceCodec.RATE);
+                int factor=1;
+                if(local==null){factor=4;local=openTrack(VoiceCodec.RATE*factor);}
+                if(!running||local==null)return;
+                track=local;local.play();
+                short[] out=new short[VoiceCodec.LENGTH*factor];int[] sum=new int[VoiceCodec.LENGTH];
+                short previous=0;
                 while(running){
-                    Config c=config;Arrays.fill(sum,0);int count=0;
+                    Config c=config;Arrays.fill(sum,0);
                     if(c.listen)for(String id:c.allowed){
-                        Queue<byte[]> q=frames.get(id);byte[] b=q==null?null:q.poll();if(b==null)continue;count++;
-                        for(int i=0;i<out.length;i++)sum[i]+=VoiceCodec.unpack(b[i]);
+                        Queue<byte[]> q=frames.get(id);byte[] b=q==null?null:q.poll();if(b==null)continue;
+                        for(int i=0;i<sum.length;i++)sum[i]+=VoiceCodec.unpack(b[i]);
                     }
-                    for(int i=0;i<out.length;i++)out[i]=(short)Math.max(-32768,Math.min(32767,(int)(sum[i]/Math.max(1,Math.sqrt(count)))));
-                    if(local.write(out,0,out.length,AudioTrack.WRITE_BLOCKING)<0)break;
+                    for(int i=0;i<sum.length;i++){
+                        short sample=VoiceCodec.speech(sum[i]);
+                        if(factor==1)out[i]=sample;
+                        else for(int j=1;j<=factor;j++)out[i*factor+j-1]=(short)(previous+(sample-previous)*j/factor);
+                        previous=sample;
+                    }
+                    if(config!=c)continue;
+                    int pos=0;
+                    while(running&&pos<out.length){
+                        int written=local.write(out,pos,out.length-pos,AudioTrack.WRITE_BLOCKING);
+                        if(written<=0)return;
+                        pos+=written;
+                    }
                 }
             }catch(Exception ignored){}finally{
                 track=null;if(local!=null){try{local.stop();}catch(Exception ignored){}local.release();}

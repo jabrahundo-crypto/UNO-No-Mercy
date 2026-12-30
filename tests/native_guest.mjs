@@ -13,7 +13,7 @@ try{
  const pulse=setInterval(async()=>{if(!stopped){const b=new Uint8Array(720);b.fill(128);b[200]=175;await g.voiceFrame(b);}},100);
  try{
   await until(()=>g.people[0]?.mic&&total>=5,'Android mic did not send audio',35000);mark('audio');
-  await until(()=>existsSync(marker('minimized')),'Device not minimized',30000);
+  await until(()=>existsSync(marker('minimized')),'Device not minimized',90000);
   const before=total;
   await until(()=>total>=before+12,'No packets after minimizing',15000);
   console.log('PASS continuous encrypted native mic packets after minimizing');mark('background');

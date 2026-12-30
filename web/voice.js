@@ -14,7 +14,7 @@
     }
     resume(){
       if(!this.ctx && root.AudioContext) this.ctx=new AudioContext({latencyHint:'interactive'});
-      if(this.ctx?.state==='suspended')this.ctx.resume().catch(()=>{});
+      if(this.ctx?.state==='suspended'||this.ctx?.state==='interrupted')this.ctx.resume().catch(()=>{});
       return this.ctx;
     }
     start(track){
@@ -74,6 +74,7 @@
       let p=this.players.get(i);
       if(!p){
         const output=ctx.createGain(),tap=ctx.createMediaStreamDestination();
+        // Give quiet voices a modest lift. Leave loud peaks inside the audio range.
         output.connect(ctx.destination);output.connect(tap);
         p={output,tap,track:tap.stream.getAudioTracks()[0],next:0};
         this.players.set(i,p);this.r.inputs.set(i,p.track);
@@ -83,7 +84,10 @@
       if(p.next>now+.34)return;
       if(p.next<now+.005)p.next=now+.09;
       const buffer=ctx.createBuffer(1,length,rate),out=buffer.getChannelData(0);
-      for(let n=0;n<length;n++)out[n]=expand[bytes[n]];
+      for(let n=0;n<length;n++){
+        const v=expand[bytes[n]]*1.5,excess=Math.abs(v)-.64;
+        out[n]=excess<=0?v:Math.sign(v)*(.64+.36*excess/(.36+excess));
+      }
       const source=ctx.createBufferSource();
       source.buffer=buffer;source.connect(p.output);
       source.onended=()=>source.disconnect();

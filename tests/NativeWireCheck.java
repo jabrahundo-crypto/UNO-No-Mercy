@@ -13,6 +13,16 @@ public final class NativeWireCheck {
         check(Arrays.equals(plain,VoiceCodec.crypt(false,key,iv,"ABCDEFGHJKLMNPQR",9,encrypted)),"AES round-trip");
         check((VoiceCodec.pack(0)&255)==128&&VoiceCodec.unpack((byte)128)==0,"silence");
         check(VoiceCodec.unpack(VoiceCodec.pack(.7))>19000,"companding");
+        check(VoiceCodec.speech(0)==0,"silent output");
+        check(VoiceCodec.speech(2000)==3000&&VoiceCodec.speech(-2000)==-3000,"quiet speech gain");
+        int last=0;
+        for(int v=0;v<=32768*5;v+=7){
+            int sample=VoiceCodec.speech(v);
+            check(sample>=last && sample<=32767 && VoiceCodec.speech(-v)==-sample,"5-way mix limiter");
+            last=sample;
+        }
+        check(last>30000,"strong peaks");
+        System.out.println("PASS quiet voice, silent channels and bounded speech mix");
         byte[] room=new byte[32];new SecureRandom().nextBytes(room);String url="wss://router.metapage.io/onu-room-v4-"+hex(room);
         CountDownLatch ready=new CountDownLatch(2),received=new CountDownLatch(2);
         String a="{\"test\":\"java-one\"}",b="{\"test\":\"java-two\"}";

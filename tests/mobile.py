@@ -63,6 +63,10 @@ async def test():
         assert await p.locator('.catalog .wild-print').count()==4
         await click(p,'catalog-1')
         assert await p.locator('.catalog .printed').count()==68
+        await p.set_viewport_size({'width':560,'height':1450})
+        for hue in range(5):
+            await click(p,'catalog'+str(hue))
+            await p.locator('.catalog-grid').screenshot(path=f'out/screens/faces-{hue}.png',animations='disabled')
         print('PASS complete deck collection, color filters, per-card details and wild art')
         await click(p,'close')
         for w,h in [(320,568),(360,640),(390,844),(393,852),(412,915),(432,960),(844,390),(640,360),(568,320)]:
@@ -83,7 +87,13 @@ async def test():
                 ].map(([kind,clan],i)=>({kind,clan,id:600+i})); game.clan=0; game.pile=[{kind:'9',clan:0,id:720}];
                 seen='';refresh()}""")
                 await p.screenshot(path='out/screens/table.png',animations='disabled')
-                await p.evaluate("pick(601,true)")
+                await click(p,'handview')
+                assert await p.locator('.hand-tile').count()==7
+                assert await p.locator('.hand-tile.available').count()==4
+                await p.screenshot(path='out/screens/hand.png',animations='disabled')
+                await click(p,'inspect601')
+                assert await p.evaluate("selected===601 && !panel && game.revision===0")
+                await click(p,'play')
                 assert await p.locator('[data-do^=swap]').count()==3
                 await click(p,'swap2')
                 assert await p.evaluate('game.last.target===2 && game.players[2].hand.length===6')
@@ -144,12 +154,23 @@ async def test():
         code=await p.locator('.code').inner_text()
         assert await p.locator('.room-grid>div').count()==6
         await p.screenshot(path='out/screens/room-six.png',animations='disabled')
+        await p.evaluate('goBack()')
+        await p.locator('[data-panel=exitroom]').wait_for()
+        await click(p,'close')
+        assert await p.locator('.code').inner_text()==code
         g=await device(360,720)
         await click(g,'online')
         await g.locator('#code').fill(code)
         await g.locator('#join button').click()
         await p.wait_for_function('()=>online.people.length===2')
         await g.wait_for_function('()=>online.people.length===2 && online.joined')
+        await click(p,'voices')
+        await p.locator('#sheet [data-do=listen]').click()
+        assert await p.evaluate('online.speaker===false && !online.local')
+        await p.locator('#sheet [data-do=listen]').click()
+        assert await p.evaluate('online.speaker===true && !online.local')
+        await p.screenshot(path='out/screens/voice-panel.png',animations='disabled')
+        await click(p,'close')
         await click(g,'chat')
         await g.locator('#msg').fill('বাংলা <b>hello</b>')
         await g.locator('#say button').click()

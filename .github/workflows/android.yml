@@ -171,7 +171,7 @@ jobs:
           retention-days: 3
   publish:
     needs: [apk, upgrade]
-    if: needs.apk.outputs.signed == 'true' && needs.upgrade.result == 'success' && github.ref == 'refs/heads/main'
+    if: needs.apk.outputs.signed == 'true' && needs.upgrade.result == 'success' && github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Review ')
     runs-on: ubuntu-latest
     permissions:
       contents: write

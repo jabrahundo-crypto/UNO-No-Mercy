@@ -20,6 +20,12 @@
     if(type==='open'){ws.readyState=1;ws.onopen?.();}
     else if(type==='message')ws.onmessage?.({data:value});
     else if(type==='pulse')ws.onpulse?.();
+    else if(type==='route' && activeRoom?.bus===ws){
+      const [choice,actual]=value.split('/');
+      activeRoom.outputChoice=choice;
+      activeRoom.outputDevice=actual;
+      activeRoom.emit('route');
+    }
     else if(type==='close'){ws.readyState=3;sockets.delete(id);ws.onclose?.();}
   };
   root.__nativeMicResult=(id,ok)=>{
@@ -32,6 +38,10 @@
   root.NativeRoom={
     connect(r,url){activeRoom=r;return new NativeSocket(url);},
     config(r,opts){if(activeRoom===r&&r.bus instanceof NativeSocket&&r.bus.readyState===1)bridge.config(r.bus.token,JSON.stringify(opts));},
+    output(r,mode){
+      if(activeRoom!==r||r.bus?.readyState!==1||!bridge.output)return false;
+      bridge.output(r.bus.token,mode);return true;
+    },
     async microphone(r){
       if(activeRoom!==r||!r.bus||r.bus.readyState!==1)throw Error('Room is offline');
       const id=++request;

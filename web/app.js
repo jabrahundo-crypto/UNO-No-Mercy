@@ -41,6 +41,7 @@ function fx(power=0) {
 }
 function openPanel(id,name,content,exit='close') {
   panel=id;
+  sheet.dataset.panel=id;
   sheet.innerHTML='<header class="between"><h2 id="sheet-title">'+name+'</h2>'+button(exit,'x','বন্ধ করুন')+'</header>'+content;
   shade.hidden=false;
   app.inert=true;
@@ -52,6 +53,7 @@ function hide(){
 function home(){
   hide();clearTimeout(aiTimer);clearInterval(clock);stopMeters();
   if(online) online.close();
+  pending='';cancelSwipe?.();cancelSwipe=null;
   online=null;game=null;people=[];seat=0;epoch=0;final=false;scene='home';
   chat=[];unread=0;seen='';selected=null;charged=false;
   app.innerHTML='<div class="home"><header class="between head">'+
@@ -271,11 +273,20 @@ function beginOffline(restore=false) {
   mount();
   refresh();
 }
-function connect(){
+function connect(invite='',problem=''){
   openPanel('connect','অনলাইনে খেলুন','<div class="stack">'+
-    cta('create','Create Room','add')+'<form id="join" class="stack"><input id="code" placeholder="১৬ অক্ষরের রুম কোড" autocomplete="off" autocorrect="off" autocapitalize="characters" aria-label="রুম কোড"><button class="soft">Join Room</button></form>'+
-    cta('quick','Quick Match · পরীক্ষামূলক','world','violet')+
-    '<p class="small">সব খেলোয়াড়ের ফোনে v'+esc(BUILD.version)+' বা মিল থাকা নতুন ভার্সন ইনস্টল করুন। নতুন রুমের ১৬ অক্ষরের কোড শুধু বন্ধুদের দিন। আলাদা Wi-Fi বা মোবাইল ডেটা ব্যবহার করা যাবে। চ্যাট ও মাইক রুমেই চালু করুন। Quick Match আগের WebRTC সংযোগ ব্যবহার করে।</p></div>');
+    cta('create','Create Room','add')+
+    '<form id="join" class="stack join-box"><label for="code">বন্ধুর রুমে যোগ দিন</label>'+
+    '<input id="code" value="'+esc(invite)+'" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="রুম কোড">'+
+    '<small id="join-note" role="status">'+esc(problem||'বন্ধুর কাছ থেকে পাওয়া ১৬ অক্ষরের কোড পেস্ট করুন।')+'</small>'+
+    '<button class="soft">Join Room</button></form>'+
+    '<button class="soft quick" data-do="quick">'+icon('world')+' Quick Match · পরীক্ষামূলক</button>'+
+    '<p class="small">একই ভার্সন ব্যবহার করুন · v'+esc(BUILD.version)+'। কোড শুধু বন্ধুদের দিন।</p></div>');
+  $('#code').oninput=e=>{
+    const code=RelayRoom.parseCode(e.target.value);
+    $('#join-note').textContent=/^[A-Z2-9]{16}$/.test(code)?'কোড প্রস্তুত। Join Room চাপুন।':
+      /[^A-Z2-9]/.test(code)?'কোডে ভুল অক্ষর আছে।':bn(code.length)+' / ১৬ অক্ষর';
+  };
   $('#join').onsubmit=e=>{
     e.preventDefault();
     const invite=RelayRoom.parseCode($('#code').value);
@@ -289,7 +300,13 @@ function enter(mode,invite){
   const Connection=mode==='quick'?Room:RelayRoom;
   const r=new Connection(opt,(type,data)=>{
     if(online!==r) return;
-    if(type==='error'){home();toast(data);}
+    if(type==='error'){
+      const returnToJoin=scene==='lobby'&&mode==='join';
+      home();
+      if(returnToJoin)connect(invite,data);else toast(data);
+      return;
+    }
+    if(type==='route'){updateRoute();return;}
     if(type==='notice') toast(data);
     if(type==='say'){
       chat.push({name:people[data.i].name,text:data.text});
@@ -316,20 +333,27 @@ function lobby(){
   const r=online;
   clearInterval(clock);
   app.innerHTML='<div class="lobby">'+logo+'<div class="stack">'+(r.quick?'<h2 id="clock">খেলোয়াড় খোঁজা হচ্ছে…</h2>':
-    '<small>ROOM CODE</small><div class="tools"><span class="code">'+esc(r.code?.match(/.{1,4}/g)?.join('-')||'')+'</span>'+button('copy','copy','কোড কপি')+'</div>')+
-    '<div class="seats room-grid">'+Array.from({length:r.relay?Arena.MAX_TABLE_SEATS:4},(_,i)=>i).map(i=>{const p=people[i];return '<div>'+(p?portrait(p.avatar)+'<strong>'+esc(p.name)+'</strong><small>'+(i===0?'Host':'Player '+(i+1))+(i===seat?' · আপনি':'')+'</small>':'<small>অপেক্ষায়…</small>')+'</div>';}).join('')+'</div>'+
-    (r.relay?'<div id="actions" class="tools lobby-actions"></div><div class="small">'+(r.recovering?'সংযোগ ফেরানো হচ্ছে…':people.length+' / '+Arena.MAX_TABLE_SEATS+' · '+(r.host?'বন্ধুদের আমন্ত্রণ জানান':'রুমে যুক্ত হয়েছেন'))+'</div>':'')+
+    '<div class="invite"><small>রুম কোড</small><div class="tools"><span class="code">'+esc(r.code?.match(/.{1,4}/g)?.join('-')||'')+'</span>'+button('copy','copy','কোড কপি')+'</div></div>')+
+    '<div class="seats room-grid">'+Array.from({length:r.relay?Arena.MAX_TABLE_SEATS:4},(_,i)=>{
+      const p=people[i];
+      return '<div class="'+(!p?'vacant':p.away?'away':i===seat?'mine':'occupied')+'">'+
+        (p?'<span data-unit="'+i+'">'+portrait(p.avatar)+'</span><strong>'+esc(p.name)+'</strong><small>'+
+          (p.away?'সংযোগ নেই':(p.mic?'● ':'')+(i===r.lead?'Host':'Player '+bn(i+1))+(i===seat?' · আপনি':''))+'</small>':
+          icon('people')+'<small>খালি আসন</small>')+'</div>';
+    }).join('')+'</div>'+
+    (r.relay?'<div class="room-status"><i></i>'+(r.recovering?'সংযোগ ফেরানো হচ্ছে…':bn(people.filter(p=>!p.away).length)+' / '+bn(Arena.MAX_TABLE_SEATS)+' জন · '+(r.host?'আপনি হোস্ট':'রুমে যুক্ত হয়েছেন'))+'</div>'+
+      '<div id="actions" class="tools lobby-actions"></div>':'')+
     (r.host && r.relay?'<button class="soft '+(r.swaps?'on':'')+'" data-do="swaps">০ ও ৭ হাত বদল · '+(r.swaps?'চালু':'বন্ধ')+'</button>':r.relay?'<small>০ ও ৭ হাত বদল · '+(r.swaps?'চালু':'বন্ধ')+'</small>':'')+
     (r.host && !r.quick?(r.recovering||people.some(p=>p.away)?'<small>খেলোয়াড় ফিরে আসার অপেক্ষায়…</small>':people.length>1?cta('deal','খেলা শুরু করুন','bolt'):'<small>বন্ধুদের রুম কোড দিন</small>'):!r.quick?'<small>হোস্ট খেলা শুরু করবেন</small>':'<small>ম্যাচের জন্য অন্তত ২ জন দরকার</small>')+
     '<button class="soft" data-do="exit">রুম ছাড়ুন</button></div></div>';
-  if(r.relay)toolbar();
+  if(r.relay){toolbar();if(!voiceMeter)monitor();}
   if(r.quick && r.countdown){
     const tick=()=>{if($('#clock')) $('#clock').textContent='খেলা শুরু হবে '+bn(Math.max(0,Math.ceil((r.countdown-Date.now())/1000)))+' সেকেন্ডে';};
     tick();clock=setInterval(tick,500);
   }
 }
 function mount() {
-  scene='arena';seen='';selected=null;charged=false;
+  cancelSwipe?.();pending='';scene='arena';seen='';selected=null;charged=false;
   app.innerHTML='<div class="arena '+(isTable()?'table-mode':'')+'"><header class="between head">'+
     button('leave','back','ম্যাচ থেকে বের হন')+
     '<div class="gamelabel"><b>UNO</b> POWER HOUSE</div><div class="tools" id="actions"></div></header>'+
@@ -341,17 +365,19 @@ function mount() {
     '<div class="between self" id="self"></div>'+
     '<div class="hand" id="hand"><div class="spread"></div></div>'+
     '<div id="control" class="between"></div></div>';
-  swipe();
+  cancelSwipe=swipe();
   if(online) monitor();
 }
 function toolbar(){
   const r=online;
   if(!$('#actions'))return;
-  $('#actions').innerHTML=online?
+  const html=online?
     button('mic',r.local?'mic':'off',r.local?'মাইক বন্ধ':'মাইক চালু',r.local?'hot':'')+
     button('voices',r.speaker?'sound':'quiet','ভয়েস সেটিংস')+
     button('chat','chat','চ্যাট',unread?'dot':''):
     button('rules','book','খেলার নিয়ম')+button('settings','settings','সেটিংস');
+  const bar=$('#actions');
+  if(bar.dataset.key!==html){bar.innerHTML=html;bar.dataset.key=html;}
 }
 function players(){
   const s=game;
@@ -372,8 +398,8 @@ function players(){
       me.hand.length===1?'<small class="gold">UNO!</small>':'';
     $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>'+(me.out?'বাদ · দর্শক':'আপনি · '+bn(me.hand.length)+'<small> / ২৫</small>')+'</b></div>'+
       '<div class="tools">'+callButton+
-      (online?(!callButton && online.host?'<small class="gold host-note">Host</small>':'')+'<button class="soft" data-do="rules">নিয়ম</button>':
-      callButton?'':'<small>হাত দেখতে পাশে টানুন</small>')+'</div>';
+      (me.hand.length?'<button class="soft show-hand" data-do="handview">'+icon('cards')+' সব দেখুন</button>':'')+
+      (online?'<button class="soft" data-do="rules">নিয়ম</button>':'')+'</div>';
     return;
   }
   $('#self').innerHTML='<div class="row"><span data-unit="'+seat+'">'+portrait(opt.avatar)+'</span><b>আপনি · '+bn(me.hand.length)+'<small> / ২২</small></b></div><div class="powerline">'+icon('bolt')+
@@ -404,7 +430,7 @@ function refresh(){
   seen=key;
   charged=false;selected=null;
   if(!first && s.last) fx(Arena.power(Arena.top(s)));
-  if(['wild','swap','roulette'].includes(panel)) hide();
+  if(['wild','swap','roulette','handview'].includes(panel)) hide();
   const c=Arena.top(s);
   $('#top').innerHTML=paint(c);
   $('.roulette-show')?.remove();
@@ -420,7 +446,7 @@ function refresh(){
     $('.table').append(reveal);setTimeout(()=>reveal.remove(),step*cards.length+60);
   }
   $('#top').className=!first && s.last?.type==='play'?'land':'';
-  if(!first && s.last?.type==='play' && !opt.light) {
+  if(!first && s.last?.type==='play' && !opt.light && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     $('#top').animate([{transform:'translateY('+(s.last.by===seat?'52':'-48')+'px) scale(.8) rotate(-12deg)'},{transform:'rotate(4deg)'}],{duration:215,easing:'ease-out'});
   }
   $('#cost').textContent=s.debt?'+'+bn(s.debt):myTurn() && Arena.canTake(s)?'কার্ড নিন':'ডেক';
@@ -465,18 +491,39 @@ function renderHand(){
   const old=rail.scrollLeft;
   const ids=hand().map(c=>c.id).join(',');
   if(spread.dataset.ids!==ids) {
+    const existing=new Map(Array.from(spread.children, el=>[+el.dataset.card,el]));
+    const nodes=hand().map(c=>{
+      const tag=c.clan+'-'+c.kind;
+      let el=existing.get(c.id);
+      if(el?.dataset.face===tag)return el;
+      el=document.createElement('button');el.type='button';
+      el.dataset.card=c.id;el.dataset.face=tag;el.className='card';
+      el.setAttribute('aria-label',isTable()?colors[c.clan]+' '+tableTitle(c):clans[c.clan]+' '+title(c));
+      el.innerHTML=paint(c);return el;
+    });
     spread.dataset.ids=ids;
-    spread.innerHTML=hand().map(c=>'<button data-card="'+c.id+'" class="card" aria-label="'+esc(isTable()?tableTitle(c):clans[c.clan]+' '+title(c))+'">'+paint(c)+'</button>').join('');
+    spread.replaceChildren(...nodes);
     rail.scrollLeft=game.drawn!=null?rail.scrollWidth:old;
   }
-  all('[data-card]').forEach((el,i)=>{
+  Array.from(spread.children).forEach((el,i)=>{
     const c=hand()[i];
-    el.classList.toggle('can',playable(c));
-    el.classList.toggle('dim',myTurn() && !playable(c));
+    const allowed=playable(c);
+    el.classList.toggle('can',allowed);
+    el.classList.toggle('dim',myTurn() && !allowed);
     el.classList.toggle('selected',selected===c.id);
     el.setAttribute('aria-pressed',String(c.id===selected));
   });
   control();
+}
+function viewHand(){
+  if(!game||!hand().length)return;
+  const count=hand().filter(playable).length;
+  openPanel('handview','আমার হাত · '+bn(hand().length),'<div class="stack"><small>'+
+    (myTurn()?'খেলা যাবে · '+bn(count)+'টি। কার্ড চাপলে সেটি বাছাই হবে।':'কার্ড চাপলে তার কাজ দেখতে পাবেন।')+
+    '</small><div class="hand-grid">'+hand().map(c=>
+      '<button data-do="inspect'+c.id+'" class="hand-tile '+(playable(c)?'available':'')+'" aria-label="'+
+      esc(colors[c.clan]+' '+tableTitle(c)+(playable(c)?' · খেলা যাবে':''))+'">'+tableFace(c)+
+      (playable(c)?'<i>'+icon('check')+'</i>':'')+'</button>').join('')+'</div></div>');
 }
 function control(){
   const c=hand().find(x=>x.id===selected);
@@ -542,6 +589,7 @@ function action(a) {
     setTimeout(()=>{if(pending===token)pending='';},350);
   } else if(Arena.act(game,seat,a)) refresh();
 }
+let cancelSwipe=null;
 function swipe() {
   const rail=$('#hand');
   let grab=null,ignore=0,frame=0;
@@ -566,6 +614,7 @@ function swipe() {
     if(!g.ghost){clear(g);return;}
     const ghost=g.ghost, target=$('#top')?.getBoundingClientRect();
     grab=null;cancelAnimationFrame(frame);frame=0;$('#top')?.classList.remove('drop-ready');
+    if(opt.light||matchMedia('(prefers-reduced-motion: reduce)').matches){clear(g);return;}
     ghost.style.transition='transform 180ms cubic-bezier(.2,.8,.2,1),opacity 160ms ease';
     if(played&&target&&!panel){
       const scale=Math.min(1.35,target.width/g.rect.width);
@@ -594,8 +643,8 @@ function swipe() {
     if(e.cancelable)e.preventDefault();
     if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(grab===g&&g.ghost)render(g);});
   };
-  rail.onpointercancel=()=>clear();
-  rail.onlostpointercapture=()=>{if(grab)clear();};
+  rail.onpointercancel=e=>{if(e.pointerId===grab?.id)clear();};
+  rail.onlostpointercapture=e=>{if(e.pointerId===grab?.id)clear();};
   rail.onpointerup=e=>{
     if(!grab||e.pointerId!==grab.id)return;
     const g=grab;ignore=Date.now()+340;
@@ -613,6 +662,7 @@ function swipe() {
     }
   };
   rail.onclick=e=>{const el=e.target.closest('.card');if(el&&(!e.detail||Date.now()>ignore))pick(+el.dataset.card);};
+  return ()=>clear();
 }
 function messages(){
   const el=$('#messages');
@@ -634,26 +684,43 @@ function openChat(){
     if(online.send({t:'say',text})) $('#msg').value='';else toast('সংযোগ ফিরলে আবার পাঠান।');
   };
 }
+const routeNames={speaker:'লাউডস্পিকার',earpiece:'ইয়ারপিস',headset:'হেডসেট',system:'ফোনের ডিফল্ট',paused:'ভয়েস বিরতিতে'};
+function updateRoute(){
+  const r=online, status=$('#audio-output');
+  if(!r?.native||!status)return;
+  status.textContent=!r.speaker?'শোনা বন্ধ আছে':r.outputDevice==='paused'?'ভয়েস বিরতিতে · আবার আউটপুট বাছুন':
+    'এখন চলছে · '+(routeNames[r.outputDevice]||routeNames.system);
+  all('[data-route]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.route===r.outputChoice)));
+}
 function voices(){
   const r=online;
-  openPanel('voices','ভয়েস চ্যাট','<div class="stack"><div class="between"><button class="soft fill" data-do="listen">'+icon(r.speaker?'sound':'quiet')+(r.speaker?' স্পিকার অন':' স্পিকার অফ')+'</button>'+button('mic',r.local?'mic':'off','মাইক',r.local?'hot':'')+'</div>'+
-    people.map((p,i)=>i===seat||p.bot?'':'<div class="between setting"><b class="fill">'+esc(p.name)+'</b>'+button('mute'+i,r.muted.has(i)?'quiet':'sound','শুধু আমার জন্য মিউট')+
+  if(!r)return;
+  const scroll=panel==='voices'?sheet.scrollTop:0;
+  openPanel('voices','ভয়েস চ্যাট','<div class="stack"><div class="voice-main">'+
+    '<button class="soft '+(r.speaker?'on':'')+'" aria-pressed="'+r.speaker+'" data-do="listen">'+icon(r.speaker?'sound':'quiet')+(r.speaker?' শোনা চালু':' শোনা বন্ধ')+'</button>'+
+    '<button class="soft '+(r.local?'on':'')+'" aria-pressed="'+!!r.local+'" data-do="mic">'+icon(r.local?'mic':'off')+(r.local?' মাইক চালু':' মাইক বন্ধ')+'</button></div>'+
+    (r.native?'<section class="output-box"><strong id="audio-output" role="status"></strong><div class="route-picker">'+
+      [['auto','অটো'],['speaker','লাউডস্পিকার'],['earpiece','ইয়ারপিস']].map(([id,text])=>
+        '<button class="soft" data-do="route" data-route="'+id+'">'+text+'</button>').join('')+'</div>'+
+      '<small>ভলিউম বাড়াতে ফোনের ভলিউম বোতাম চাপুন। অটো মোডে হেডসেট থাকলে সেটি আগে ব্যবহার হবে।</small></section>':'')+
+    people.map((p,i)=>i===seat||p.bot?'':'<div class="between setting"><b class="fill">'+esc(p.name)+'</b>'+button('mute'+i,r.muted.has(i)?'quiet':'sound',r.muted.has(i)?'আবার শুনুন':'শুধু আমার জন্য মিউট')+
       (r.host?'<button class="soft" data-do="lock'+i+'">'+(p.locked?'অনুমতি দিন':'মাইক বন্ধ')+'</button>':'')+'</div>').join('')+
-    '<small>'+(r.native?'মাইক চালু থাকলে অ্যাপ মিনিমাইজ করেও কথা বলা যাবে। নোটিফিকেশন থেকে মাইক বন্ধ বা রুম ছাড়তে পারবেন। ':'মাইক চালু রাখতে অ্যাপ খোলা রাখুন। ')+ 'স্পিকার চিহ্ন দিয়ে শুধু আপনার ফোনে শব্দ বন্ধ করুন। '+(r.host?'হোস্ট হিসেবে অন্যদের মাইকও বন্ধ করতে পারবেন।':'')+'</small></div>');
+    '<small>'+(r.native?'অ্যাপ মিনিমাইজ করলেও মাইক চালু থাকবে।':'মাইক চালু রাখতে অ্যাপ খোলা রাখুন।')+'</small></div>');
+  updateRoute();sheet.scrollTop=scroll;
 }
 let probes=new Map();
 function stopMeters(){
-  clearInterval(voiceMeter);
+  clearInterval(voiceMeter);voiceMeter=null;
   probes.forEach(p=>p.src.disconnect());
   probes.clear();
 }
 function monitor(){
   stopMeters();
   voiceMeter=setInterval(()=>{
-    if(!ac ||!online || document.hidden) return;
+    if(!online || (!ac&&!online.native) || document.hidden) return;
     people.forEach((p,i)=>{
       if(online.native){
-        const active=NativeRoom.talking(online.routes?.[i]);
+        const active=!!p.mic&&NativeRoom.talking(online.routes?.[i]);
         $('[data-unit="'+i+'"] .portrait')?.classList.toggle('talking',active);
         return;
       }
@@ -691,7 +758,12 @@ window.goBack=()=>{
   else if(panel==='powers'&&galleryOrigin==='rules'){galleryOrigin='';rules();}
   else if(panel){hide();schedule();}
   else if(scene==='arena')leave();
-  else if(scene==='lobby'){const r=online;if(r)r.depart().finally(()=>{if(online===r)home();});else home();}
+  else if(scene==='lobby' && online?.people.length){
+    openPanel('exitroom','রুম ছাড়বেন?','<div class="stack">'+
+      (online.host?'<p>আপনি বের হলে এই রুম বন্ধ হবে।</p>':'')+
+      cta('close','রুমে ফিরুন','back')+'<button class="soft" data-do="exit">রুম ছাড়ুন</button></div>');
+  }
+  else if(scene==='lobby')home();
   else return false;
   return true;
 };
@@ -746,6 +818,14 @@ document.addEventListener('click',async e=>{
   }
   else if(k==='again')online?online.begin():beginOffline();
   else if(k==='leave')leave();
+  else if(k==='handview')viewHand();
+  else if(k.startsWith('inspect')){
+    const id=+k.slice(7);
+    hide();selected=null;pick(id);
+    const el=$('.spread [data-card="'+id+'"]');
+    if(el)el.scrollIntoView({block:'nearest',inline:'center',behavior:opt.light?'auto':'smooth'});
+    schedule();
+  }
   else if(k==='play')decide();
   else if(k.startsWith('clan'))decide(+k[4]);
   else if(k==='arm'){armed=!armed;players();}
@@ -772,6 +852,10 @@ document.addEventListener('click',async e=>{
     if(online){toolbar();if(panel==='voices')voices();}
   }
   else if(k==='listen'){online.listen(!online.speaker);toolbar();voices();}
+  else if(k==='route'&&online?.native){
+    if(!online.speaker){online.speaker=true;online.mix();toolbar();voices();}
+    if(!NativeRoom.output(online,b.dataset.route))toast('রুমে সংযোগ হলে আবার চেষ্টা করুন।');
+  }
   else if(k.startsWith('mute')){online.mute(+k[4]);voices();}
   else if(k.startsWith('lock'))online.lock(+k[4]);
 });

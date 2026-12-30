@@ -63,6 +63,7 @@ test('native bridge room lifecycle keeps a microphone active when the document i
   open(url,id){const ws=new WebSocket(url);map.set(id,ws);ws.onopen=()=>__nativeRoomEvent(id,'open','');ws.onmessage=e=>__nativeRoomEvent(id,'message',e.data);ws.onclose=()=>__nativeRoomEvent(id,'close','');},
   send(id,text){try{map.get(id).send(text);return true}catch{return false}},
   pendingBytes(){return 0},close(id){map.get(id)?.close();map.delete(id)},endRoom(){stops.push('room')},
+  output(id,mode){__nativeRoomEvent(id,'route',mode+'/speaker')},
   config(id,json){configs.push(JSON.parse(json))},requestMic(id,req){setTimeout(()=>__nativeMicResult(req,true),10)},
   stopMic(){stops.push('mic')},talking(){return false}
  };
@@ -72,6 +73,11 @@ test('native bridge room lifecycle keeps a microphone active when the document i
  try{
   await h.open('create');await until(()=>h.people.length===1);
   await g.open('join',h.code);await until(()=>g.joined);
+  assert.equal(h.outputDevice,'speaker');
+  assert.equal(NativeRoom.output(h,'speaker'),true);
+  h.listen(false);assert.equal(configs.at(-1).listen,false);
+  h.listen(true);assert.equal(configs.at(-1).listen,true);
+  assert.equal(h.outputChoice,'speaker');assert.ok(!h.local);
   await h.microphone(true);await until(()=>g.people[0].mic);
   assert.equal(h.local.native,true);assert.ok(configs.some(c=>c.send&&c.own===h.id&&c.key.length===44));
   document.hidden=true;const prior=h.local;__nativeRoomEvent(h.bus.token,'pulse','');await wait(80);
@@ -80,4 +86,21 @@ test('native bridge room lifecycle keeps a microphone active when the document i
   document.hidden=false;await h.microphone(true);await until(()=>g.people[0].mic);
   h.close();assert.ok(stops.includes('room'));
  }finally{document.hidden=false;h.close();g.close();delete global.AndroidRoom;delete global.NativeRoom;}
+});
+
+
+test('a lobby mute stays with the same guest after the host removes a seat',async t=>{
+ const [h,first,second,listener]=['Host','First','Second','Listener'].map(n=>make(n,t));
+ await h.open('create');await until(()=>h.people.length===1);
+ for(const r of [first,second,listener]){
+  await r.open('join',h.code);await until(()=>r.joined);
+ }
+ listener.mute(second.seat);
+ await first.depart();
+ await until(()=>listener.people.length===3 && second.seat===1);
+ assert.ok(listener.muted.has(second.seat));assert.ok(!listener.muted.has(listener.seat));
+});
+
+test('invites tolerate pasted hyphens, whitespace and Bengali numerals',()=>{
+ assert.equal(RelayRoom.parseCode(' UNO Power House: ABCD–EFGH-২৩৪৫-৮৯PQ '),'ABCDEFGH234589PQ');
 });

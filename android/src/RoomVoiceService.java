@@ -11,10 +11,7 @@ public final class RoomVoiceService extends Service {
     static final String CHANNEL="uno_live_room";
     private static final int NOTIFICATION=108;
     private PowerManager.WakeLock wake;
-    private AudioManager audio;
-    private int priorMode;
-    private AudioFocusRequest focus;
-    private boolean priorSpeaker, changedRoute;
+    private RoomAudioRoute route;
     private volatile boolean mic;
     @Override public void onCreate(){
         super.onCreate();instance=this;
@@ -39,24 +36,14 @@ public final class RoomVoiceService extends Service {
             if(wake==null){
                 wake=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"UNO:live-room");
                 wake.setReferenceCounted(false);wake.acquire(3*60*60*1000L);
-                audio=getSystemService(AudioManager.class);priorMode=audio.getMode();priorSpeaker=audio.isSpeakerphoneOn();
-                audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setOnAudioFocusChangeListener(change->{RoomBridge r=RoomBridge.active;if(r!=null)r.audioFocus(change==AudioManager.AUDIOFOCUS_GAIN);})
-                    .build();
-                if(audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)b.audioFocus(false);
-                boolean headset=false;
-                for(AudioDeviceInfo d:audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)){
-                    int t=d.getType();if(t==AudioDeviceInfo.TYPE_BLUETOOTH_SCO||t==AudioDeviceInfo.TYPE_BLUETOOTH_A2DP||
-                        t==AudioDeviceInfo.TYPE_WIRED_HEADPHONES||t==AudioDeviceInfo.TYPE_WIRED_HEADSET||t==AudioDeviceInfo.TYPE_USB_HEADSET||
-                        (Build.VERSION.SDK_INT>=31&&t==AudioDeviceInfo.TYPE_BLE_HEADSET)){headset=true;break;}
-                }
-                if(!headset){audio.setSpeakerphoneOn(true);changedRoute=true;}
+                route=new RoomAudioRoute(getSystemService(AudioManager.class));
+                route.start();
             }
         }catch(Exception e){b.notificationLeave();stopSelf();}
         return START_NOT_STICKY;
     }
+    void chooseRoute(String mode){if(route!=null)route.choose(mode);}
+    void refreshRoute(){if(route!=null)route.refresh();}
     private PendingIntent action(String name,int request){
         return PendingIntent.getService(this,request,new Intent(this,RoomVoiceService.class).setAction(name),
             PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
@@ -91,7 +78,7 @@ public final class RoomVoiceService extends Service {
         if(instance==this)instance=null;
         RoomBridge b=RoomBridge.active;if(b!=null)b.serviceStopped();
         if(wake!=null&&wake.isHeld())wake.release();
-        if(audio!=null){try{if(focus!=null)audio.abandonAudioFocusRequest(focus);if(changedRoute)audio.setSpeakerphoneOn(priorSpeaker);audio.setMode(priorMode);}catch(Exception ignored){}}
+        if(route!=null)route.close();
         stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();
     }
 }

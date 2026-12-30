@@ -59,10 +59,6 @@ const crestArt='<g stroke-linejoin="round"><path d="M9 36L43 23 59 84 29 94Z" fi
  '<path d="M24 58L45 70 58 32 71 70 93 58 78 88 64 83 58 93 52 83 38 88Z" fill="#d5901c" stroke="#141019" stroke-width="4"/>'+
  '<path d="M26 60L46 73 58 38 70 73 90 60 76 84 65 80 58 89 51 80 40 84Z" fill="#ffce42"/><path d="M58 38V74L46 73Z M26 60L40 84 46 73Z M90 60L76 84 70 73Z" fill="#fff39e"/><path d="M58 74L70 73 76 84 65 80 58 89Z" fill="#c77a0c"/></g>';
 const logo='<div class="logo brand-logo" role="img" aria-label="UNO Power House"></div>';
-const splash=('<svg class="burst" viewBox="0 0 540 480" aria-hidden="true"><g transform="translate(270 240)">'+
-  Array.from({length:42},(_,i)=>'<path transform="rotate('+i*360/42+')" fill="'+['#7a64ff','#2d9dff','#ba71ff'][i%3]+'" opacity="'+(.08+i%4*.035)+'" d="M0 0L'+(i%2?7:14)+' -'+(142+i%5*32)+' -10 -'+(100+i%4*43)+'Z"/>').join('')+
-  '</g><g fill="none" stroke-linejoin="miter" stroke="#957dff" stroke-width="4"><path d="M20 310l77-88-40 9L173 93M506 85l-89 145 70-48-77 90m-83 91 109-35-31 42 115-69"/></g>'+
-  '<g fill="#ffe050"><path d="M38 153l48 18-7-22 74 64-52-19 9 23ZM420 135l12-47 10 19 35-44-33 78-8-16-24 35ZM99 288l-64 72 38-16-22 41 70-67-33 9Z"/></g></svg>');
 // Vector faces sized in card coordinates, including the exposed corner of a fanned hand.
 const colors=['হলুদ','নীল','লাল','সবুজ','ওয়াইল্ড'];
 const ink=['#ffc910','#087ee4','#f40d2b','#109539'];
@@ -84,34 +80,7 @@ const tableHints={
 };
 const tableTitle=c=>tableNames[c.kind]||colors[c.clan]+' '+c.kind;
 const tableHint=c=>tableHints[c.kind]||'একই রং বা নম্বরের ওপর খেলুন।';
-const stamp=(shape,x,y,scale=1,angle=0)=>'<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+scale+')">'+shape+'</g>';
-const block=(x,y,w,h,col='#fff')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+col+'" stroke="#090a10" stroke-width="2.9"/>';
-const lettering=(value,x,y,sz,weight,width)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-size="'+sz+'" stroke-width="'+weight+'" textLength="'+width+'" lengthAdjust="spacingAndGlyphs">'+value+'</text>';
-const arrowPair='<path d="M-27 5L-27-4Q-27-12-19-20L-8-31L-14-37L13-37L13-10L7-16L-17 8Q-23 13-27 5Z" transform="translate(4 2)"/>'+
- '<path d="M-27 5L-27-4Q-27-12-19-20L-8-31L-14-37L13-37L13-10L7-16L-17 8Q-23 13-27 5Z" transform="rotate(180) translate(4 2)"/>';
-const roundArrow='<path d="M22 17A28 28 0 1 1 27-6L19-7L32 10L43-8L36-7A37 37 0 1 0 29 24Q33 19 28 16Q25 14 22 17Z" transform="translate(-3 0) scale(.91)"/>';
-const sad=(x,y,k,angle)=>stamp('<path d="M-19-15H19Q24-15 24-9L21 10Q20 14 13 14H6L0 19L-6 14H-15Q-21 14-22 8L-24-10Q-24-15-19-15Z" fill="'+ink[k]+'" stroke-width="2.5"/>'+
-  '<path d="M-6-6v2M6-6v2M-8 7Q0-3 8 7" stroke-width="3.1" fill="none"/>',x,y,1,angle);
-function symbolArt(k) {
-  switch(k) {
-    case 'reverse':return arrowPair;
-    case 'skip':return '<path fill-rule="evenodd" d="M0-33A33 33 0 1 1-.1-33ZM-19 10L10-19A22 22 0 0 0-19 10ZM19-10L-10 19A22 22 0 0 0 19-10Z"/>';
-    case 'again':return roundArrow;
-    case 'double':return block(-5,-34,28,43)+block(-24,-10,28,43);
-    case 'quad':return [[6,-44],[-10,-27],[6,-8],[-27,9]].map(([x,y])=>block(x,y,23,35)).join('');
-    case 'turnFour':return [[8,-47,0],[-16,-22,1],[-36,9,3],[0,-2,2]].map(([x,y,c])=>block(x,y,28,41,ink[c])).join('')+stamp(arrowPair,0,1,.94);
-    case 'six':return [[3,-55,1],[20,-35,2],[-15,-36,0],[-33,-4,2],[5,-3,3],[-14,12,1]].map(([x,y,c])=>block(x,y,25,42,ink[c])).join('');
-    case 'ten':return [[5,-57,0],[-19,-43,1],[22,-41,3],[-33,-15,0],[-5,-25,4],[10,-9,1],[-34,19,2],[-19,3,3],[24,3,2],[-4,15,4]].map(([x,y,c])=>block(x,y,21,33,ink[c]||'#101019')+(c===4?stamp('<ellipse rx="7" ry="14" stroke="none" fill="#fff"/>',x+10,y+16,1,27):'')).join('');
-    case 'roulette':return '<g stroke-width="2.5"><path d="M0 0V-33A33 33 0 0 1 33 0Z" fill="'+ink[0]+'"/><path d="M0 0H33A33 33 0 0 1 0 33Z" fill="'+ink[1]+'"/><path d="M0 0V33A33 33 0 0 1 -33 0Z" fill="'+ink[3]+'"/><path d="M0 0H-33A33 33 0 0 1 0 -33Z" fill="'+ink[2]+'"/><circle r="9" fill="#faffff"/><path d="M-3 0L16-25 5 3Z" fill="#fff"/><path d="M0-40L10-50H-10Z" fill="#fff"/></g>';
-    case 'discard':return [-26,-9,9,24].map((deg,i)=>stamp(block(-11,-16,22,32),-9+10*i,-23-Math.min(i,3-i)*4,1,deg)).join('')+
-      '<path d="M12-5Q12 3 0 10L0 6L-6 16L7 16L4 13Q17 5 16-5Z" fill="#101018" stroke="none"/>'+
-      [6,3,0].map(y=>stamp('<path d="M-6 14H21L13 32H-16Z" stroke-width="2"/>',-16,5+y)).join('');
-    default:return '';
-  }
-}
 const faces=new Map();
-// Flashline: bold full-colour fields and original angular print details.
-// No dark centre panel, oval, downloaded artwork or brand assets.
 const flash=[
   {base:'#ffca24',light:'#ffe671',shade:'#d99a06',ink:'#322207'},
   {base:'#148eed',light:'#6bceff',shade:'#0867b4',ink:'#102b51'},
@@ -132,9 +101,11 @@ function flashIcon(k,small=false){
   case 'again':return flashLine('M176 162A60 60 0 1 0 177 199M176 131V168H139',15)+'<g fill="#fff" stroke="#111722" stroke-width="3"><circle cx="96" cy="181" r="7"/><circle cx="120" cy="181" r="7"/><circle cx="144" cy="181" r="7"/></g>';
   case 'discard':return flashTile(54,119,62,86,-18)+flashTile(88,109,64,91,0)+flashTile(122,119,62,86,18)+flashLine('M120 216V251M99 231L120 251 141 231',11);
   case 'roulette':{
-   const points=[[120,115],[166,134],[185,180],[166,226],[120,245],[74,226],[55,180],[74,134]];
-   return '<g>'+flashColors.map((color,i)=>'<path d="M120 180L'+points[i*2].join(' ')+'L'+points[i*2+1].join(' ')+'L'+points[(i*2+2)%8].join(' ')+'Z" fill="'+(small?'#fff':color)+'" stroke="#121922" stroke-width="5"/>').join('')+
-     '<circle cx="120" cy="180" r="15" fill="#fff" stroke="#111722" stroke-width="5"/><path d="M120 99L133 126H107Z" fill="#fff" stroke="#111722" stroke-width="4"/></g>';
+   const slices=flashColors.map((color,i)=>'<path d="M120 180V112A68 68 0 0 1 188 180Z" transform="rotate('+90*i+' 120 180)" fill="'+(small?'#fff':color)+'" stroke="#0a1326" stroke-width="6"/>').join('');
+   return '<circle cx="120" cy="180" r="78" fill="#091426" stroke="#ffdb84" stroke-width="5"/>'+slices+
+     '<circle cx="120" cy="180" r="56" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="4" stroke-dasharray="4 18"/>'+
+     '<path d="M98 180L157 137L140 194L93 211Z" fill="white" stroke="#101729" stroke-width="6" stroke-linejoin="round"/>'+
+     '<circle cx="120" cy="180" r="12" fill="#ffda71" stroke="#101729" stroke-width="6"/>';
   }
   default:return '';
  }
@@ -142,13 +113,13 @@ function flashIcon(k,small=false){
 const flashRanks={double:'+2',quad:'+4',turnFour:'+4',six:'+6',ten:'+10'};
 const flashCorner=(k,x,y)=>{
  const mark=flashRanks[k]||(/^[0-9]$/.test(k)?k:'');
- return mark?'<g transform="translate('+x+' '+y+')">'+flashText(mark,0,12,mark.length>2?28:36,3.7)+
-    (['6','9'].includes(k)?'<path d="M-9 18H9" stroke="#fff" stroke-width="2.5"/>':'')+'</g>':
-  '<g transform="translate('+x+' '+y+') scale(.25) translate(-120 -180)">'+flashIcon(k,true)+'</g>';
+ return mark?'<g transform="translate('+x+' '+y+')">'+flashText(mark,0,12,mark.length>2?37:48,5)+
+    (['6','9'].includes(k)?'<path d="M-11 19H11" stroke="#fff" stroke-width="2.5"/>':'')+'</g>':
+  '<g transform="translate('+x+' '+y+') scale(.315) translate(-120 -180)">'+flashIcon(k,true)+'</g>';
 };
 function flashArt(k,c){
  if(/^[0-9]$/.test(k)){
-  return flashText(k,120,232,184,10)+(k==='0'?flashLabel('ROTATE',279,23):
+  return '<g transform="translate(-3 7)" opacity=".8">'+flashText(k,120,232,190,12)+'</g>'+flashText(k,120,232,190,10)+(k==='0'?flashLabel('ROTATE',279,23):
     k==='7'?flashLabel('SWAP',279,23):
     ['6','9'].includes(k)?flashLine('M94 250H146',7):'');
  }
@@ -159,18 +130,11 @@ function flashArt(k,c){
     flashText('+'+n,120,255,93,6)+flashLabel('DRAW',289,20);
  }
  if(k==='turnFour'||k==='six'||k==='ten'){
-  const n=k==='turnFour'?4:k==='six'?6:10;
-  let cards='';
-  // Distinct coloured pips on two aligned rows, not a copy of the reference's scattered artwork.
-  const per=Math.ceil(n/2);
-  for(let i=0;i<n;i++){
-    const row=i<per?0:1, col=i%per, len=row===0?per:n-per;
-    const w=n>6?22:30,h=n>6?32:39,gap=n>6?5:6;
-    cards+=flashTile(120-(len*(w+gap)-gap)/2+col*(w+gap),97+row*(h+6),w,h,0,flashColors[i%4]);
-  }
-  return cards+flashText('+'+n,120,k==='turnFour'?246:254,n===10?86:99,7)+
-    (k==='turnFour'?'<g transform="translate(120 266) scale(.22) translate(-120 -180)">'+flashIcon('reverse')+'</g>':'')+
-    flashLabel(k==='turnFour'?'REVERSE':'DRAW',k==='turnFour'?297:288,18);
+  const value=flashRanks[k];
+  const power=k==='turnFour'?'<g transform="translate(120 122) scale(.61) translate(-120 -180)">'+flashIcon('reverse')+'</g>':
+    k==='ten'?'<path d="M66 95L98 113L120 77L142 113L174 95L160 146H80Z" fill="#ffc638" stroke="#10172a" stroke-width="7" stroke-linejoin="round"/><path d="M71 102L98 119L120 84V136H84Z" fill="#ffe994"/><path d="M120 104L132 119L120 134L108 119Z" fill="#fff"/><path d="M81 150H159" stroke="#ffcf40" stroke-width="7" stroke-linecap="round"/>':
+    '<path d="M98 78H143L121 110H151L89 158L106 123H83Z" stroke="#151725" stroke-width="7" stroke-linejoin="round" fill="#ffd340"/><path d="M102 84H130L93 117Z" fill="#fff5ac"/>';
+  return power+flashText(value,120,251,k==='ten'?128:132,9)+flashLabel(k==='turnFour'?'REVERSE':'DRAW',287,25);
  }
  const labels={reverse:'REVERSE',skip:'SKIP',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'ROULETTE'};
  return flashIcon(k)+flashLabel(labels[k]||'',290,k==='discard'?19:22);
@@ -180,27 +144,35 @@ function tableFace(c){
  if(faces.has(key))return faces.get(key);
  const wild=c.clan===4,p=flash[c.clan];
  const field='<rect x="7" y="7" width="226" height="350" rx="19" fill="'+p.base+'"/>';
- // Broad diagonal facets carry colour right through the face, and leave the main symbol unobstructed.
+ // Facets leave a quiet centre around the rank. Corner indices remain
+ // visible when only the first third of a card is exposed in a full hand.
  const colorField=field+
-  '<path d="M7 37L213 7Q233 7 233 27V76L7 152Z" fill="'+p.light+'" opacity=".66"/>'+
-  '<path d="M7 158L233 82V113L7 186Z" fill="'+p.light+'" opacity=".29"/>'+
-  '<path d="M7 300L233 217V338Q233 357 214 357H26Q7 357 7 338Z" fill="'+p.shade+'" opacity=".84"/>'+
-  '<path d="M7 276L233 195V205L7 287Z" fill="'+p.light+'" opacity=".68"/>';
+  '<path d="M7 126V26Q7 7 26 7H192L133 46L158 45Z" fill="'+p.light+'" opacity=".8"/>'+
+  '<path d="M7 192L134 66L93 87L206 7H215Q233 7 233 25V36Z" fill="#fff" opacity=".13"/>'+
+  '<path d="M7 292L97 248L66 283L233 148V338Q233 357 214 357H26Q7 357 7 338Z" fill="'+p.shade+'" opacity=".65"/>'+
+  '<path d="M7 325L116 271L98 299L233 195V216L64 338L84 306L7 344Z" fill="'+p.light+'" opacity=".41"/>'+
+  '<path d="M233 264L233 338Q233 357 213 357H83Z" fill="'+p.ink+'" opacity=".26"/>'+
+  '<path d="M19 176L82 117M147 254L221 187" stroke="#fff" stroke-width="3" opacity=".44"/>';
  const wildField=field+
-  '<path d="M7 44L82 7H132L7 80Z" fill="'+flashColors[0]+'"/>'+
-  '<path d="M7 91L190 7H213Q233 7 233 26L7 130Z" fill="'+flashColors[1]+'"/>'+
-  '<path d="M7 305L233 201V239L12 339Z" fill="'+flashColors[2]+'"/>'+
-  '<path d="M106 357L233 297V333Q233 357 211 357Z" fill="'+flashColors[3]+'"/>'+
-  '<path d="M7 269L233 165V174L7 278Z" fill="#75859a" opacity=".34"/>';
+  '<path d="M7 119V26Q7 7 26 7H165L113 36L128 37Z" fill="#128ded"/>'+
+  '<path d="M7 101V26Q7 7 26 7H125Z" fill="#44bcff"/>'+
+  '<path d="M75 7H213Q233 7 233 26V113L182 73L193 71Z" fill="#f3294c"/>'+
+  '<path d="M113 7H213Q233 7 233 26V80Z" fill="#ff6383"/>'+
+  '<path d="M7 238L70 289L53 291L153 357H26Q7 357 7 338Z" fill="#08b576"/>'+
+  '<path d="M7 279L101 357H26Q7 357 7 338Z" fill="#42e69a"/>'+
+  '<path d="M74 357L155 312L142 310L233 240V338Q233 357 214 357Z" fill="#ffb715"/>'+
+  '<path d="M125 357L233 280V338Q233 357 214 357Z" fill="#ffdd5f"/>'+
+  '<path d="M7 152L120 54L233 152V221L120 310L7 221Z" fill="#0d172a"/>'+
+  '<path d="M7 163L120 67L233 163M7 207L120 296L233 207" fill="none" stroke="#87b3f7" stroke-width="3" opacity=".23"/>';
  const glyphs=['<circle r="4.5"/>','<path d="M0-5L5 0 0 5-5 0Z"/>','<rect x="-4.5" y="-4.5" width="9" height="9"/>','<path d="M0-5L5 4H-5Z"/>'];
  const colorTag=wild?'<g fill="'+flashColors[0]+'"><rect x="188" y="24" width="8" height="8" rx="1"/></g><g fill="'+flashColors[1]+'"><rect x="199" y="24" width="8" height="8" rx="1"/></g><g fill="'+flashColors[2]+'"><rect x="188" y="35" width="8" height="8" rx="1"/></g><g fill="'+flashColors[3]+'"><rect x="199" y="35" width="8" height="8" rx="1"/></g>':
     '<g transform="translate(203 32) scale(1.8)" fill="#fff" stroke="#111722" stroke-width="1.7">'+glyphs[c.clan]+'</g>';
  const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'"><svg viewBox="0 0 120 182" aria-hidden="true"><g transform="scale(.5)">'+
   '<rect x="1" y="1" width="238" height="362" rx="25" fill="#111722"/>'+
   (wild?wildField:colorField)+
-  '<rect x="12" y="12" width="216" height="340" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.7"/>'+
+  '<rect x="12" y="12" width="216" height="340" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".56" stroke-width="2.5"/>'+
   // Corner markings are upright for easier recognition of 6 and 9.
-  flashCorner(k,37,43)+flashCorner(k,203,320)+colorTag+
+  flashCorner(k,43,46)+flashCorner(k,197,318)+colorTag+
   flashArt(k,c.clan)+'</g></svg></span>';
  faces.set(key,svg);return svg;
 }
@@ -208,16 +180,16 @@ function tableFace(c){
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
 
 function hero() {
-  return '<div class="hero"><div class="crest">'+logo+'</div><div class="fan">'+
+  return '<div class="hero"><div class="spark-field" aria-hidden="true"></div><div class="crest">'+logo+'</div><div class="fan">'+
     printBadge(1,'reverse')+printBadge(2,'quad')+printBadge(4,'ten')+'</div></div>';
 }
 // Original Power House back: same bold colours, with existing project branding.
 const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true"><g transform="scale(.5)">'+
  '<rect x="1" y="1" width="238" height="362" rx="25" fill="#101722"/>'+
- '<rect x="7" y="7" width="226" height="350" rx="19" fill="#1b283d"/>'+
+ '<rect x="7" y="7" width="226" height="350" rx="19" fill="#101d31"/>'+
  '<path d="M8 45L128 8H200L8 89Z" fill="#ffca24"/><path d="M8 100L232 23V70L8 142Z" fill="#148eed"/>'+
  '<path d="M8 304L232 225V271L13 339Z" fill="#ef2d46"/><path d="M111 356L232 309V337Q232 356 210 356Z" fill="#19b85e"/>'+
- '<path d="M19 137L69 99H205L221 124V244L170 282H35L19 257Z" fill="#17243a" stroke="#e3eaf3" stroke-width="2.5"/>'+
+ '<path d="M19 137L69 99H205L221 124V244L170 282H35L19 257Z" fill="#142038" stroke="#ffda79" stroke-width="4"/>'+
  '<g transform="translate(60 106) scale(.98)">'+crestArt+'</g>'+
  '<g fill="#fff" text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900" stroke="#101722" stroke-width="3" paint-order="stroke fill"><text x="120" y="226" font-size="76" textLength="158" lengthAdjust="spacingAndGlyphs">UNO</text>'+
  '<text x="120" y="259" font-size="28" textLength="170" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g></g></svg>';
