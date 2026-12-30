@@ -72,9 +72,9 @@ jobs:
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm
           fi
-          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emu-log" 2>&1 &
+          emulator -avd onu -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader -feature -Vulkan -cores 2 -memory 2560 > "$RUNNER_TEMP/emu-log" 2>&1 &
           emulator_pid=$!
-          trap 'grep -E "ERROR|FATAL|PANIC" "$RUNNER_TEMP/emu-log" || true; adb emu kill || true' EXIT
+          trap 'tail -100 "$RUNNER_TEMP/emu-log" || true; adb emu kill || true' EXIT
           adb start-server
           for n in $(seq 1 80); do
             kill -0 "$emulator_pid" || exit 1
