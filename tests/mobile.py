@@ -91,7 +91,10 @@ async def test():
         await p.mouse.move(x,y)
         await p.mouse.down()
         await p.mouse.move(x,y-67,steps=5)
+        await p.locator('.swipe-ghost').wait_for()
+        assert await p.locator('#top.drop-ready').count()==1
         await p.mouse.up()
+        await p.locator('.swipe-ghost').wait_for(state='detached')
         await p.locator('.card[data-card="999"]').wait_for(state='detached')
         assert await p.evaluate('game.revision>=1')
         await click(p,'leave')
@@ -145,21 +148,21 @@ async def test():
         q=await device(390,844)
         assert await q.evaluate("isNewer('v1.10.0') && !isNewer('1.0.0') && !isNewer('v9-beta')")
         await q.unroute('https://api.github.com/**')
-        bad={'tag_name':'v1.3.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.3.0/ONUPowerHouse-1.0.0.apk")]}
+        bad={'tag_name':'v1.4.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.4.0/ONUPowerHouse-1.0.0.apk")]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=bad,headers={'Access-Control-Allow-Origin':'*'}))
         await q.evaluate("checkUpdate()")
         await q.wait_for_function("()=>!checking")
         assert await q.evaluate("!latest && !document.querySelector('#sheet a')")
         await q.unroute('https://api.github.com/**')
-        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.3.0/UNOPowerHouse-1.3.0.apk'
-        data={'tag_name':'v1.3.0','assets':[dict(name='UNOPowerHouse-1.3.0.apk',browser_download_url=url)]}
+        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.4.0/UNOPowerHouse-1.4.0.apk'
+        data={'tag_name':'v1.4.0','assets':[dict(name='UNOPowerHouse-1.4.0.apk',browser_download_url=url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()
         assert await q.locator('#sheet a').get_attribute('href')==url
         await q.unroute('https://api.github.com/**')
         fallback_url=url.replace('UNOPowerHouse','ONUPowerHouse')
-        fallback={'tag_name':'v1.3.0','assets':[dict(name='ONUPowerHouse-1.3.0.apk',browser_download_url=fallback_url)]}
+        fallback={'tag_name':'v1.4.0','assets':[dict(name='ONUPowerHouse-1.4.0.apk',browser_download_url=fallback_url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=fallback,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()

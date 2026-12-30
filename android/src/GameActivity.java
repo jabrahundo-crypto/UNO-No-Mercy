@@ -28,6 +28,7 @@ public final class GameActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String RELEASES = "https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/";
     private WebView game;
+    private RoomBridge roomBridge;
     private PermissionRequest asking;
     private boolean visible;
     private LinearLayout cover;
@@ -89,6 +90,8 @@ public final class GameActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setJavaScriptEnabled(true);
+        roomBridge=new RoomBridge(this);
+        game.addJavascriptInterface(roomBridge,"AndroidRoom");
         s.setDomStorageEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -179,8 +182,23 @@ public final class GameActivity extends Activity {
             .show();
     }
 
+    boolean roomVisible(){return visible&&!isFinishing()&&!isDestroyed();}
+    void evaluateRoom(String js){if(game!=null&&!isDestroyed()&&!isFinishing())game.evaluateJavascript(js,null);}
+    void requestRoomMicrophone(){
+        if(!roomVisible()){roomBridge.permissionResult(false);return;}
+        boolean record=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;
+        boolean notice=Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;
+        if(record&&notice){roomBridge.permissionResult(true);return;}
+        java.util.ArrayList<String> need=new java.util.ArrayList<>();
+        if(!record)need.add(Manifest.permission.RECORD_AUDIO);
+        if(!notice)need.add(Manifest.permission.POST_NOTIFICATIONS);
+        requestPermissions(need.toArray(new String[0]),13);
+    }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==13 && roomBridge!=null){
+            roomBridge.permissionResult(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED);
+        }
         if(code==12 && asking!=null) {
             PermissionRequest p=asking;
             asking=null;
@@ -193,11 +211,16 @@ public final class GameActivity extends Activity {
         super.onResume();
         visible=true;
         game.onResume();
+        if(roomBridge!=null&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)roomBridge.permissionResult(true);
     }
     @Override protected void onPause() {
         visible=false;
-        if(asking==null) game.evaluateJavascript("window.pauseVoice && window.pauseVoice()",null);
-        game.onPause();
+        // Private rooms have a native foreground voice service. Quick Match
+        // and offline games keep the previous WebView lifecycle.
+        if(roomBridge==null||!roomBridge.activeRoom()){
+            if(asking==null)game.evaluateJavascript("window.pauseVoice && window.pauseVoice()",null);
+            game.onPause();
+        }
         super.onPause();
     }
     @Override public void onBackPressed() {
@@ -209,6 +232,8 @@ public final class GameActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if(asking!=null) asking.deny();
+        if(roomBridge!=null)roomBridge.dispose();
+        game.removeJavascriptInterface("AndroidRoom");
         game.destroy();
         super.onDestroy();
     }

@@ -56,3 +56,28 @@ test('encrypted room invites, lobby chat, game state, microphone packets, mute, 
  await until(()=>peers.every(r=>!r.recovering&&r.lead===host.seat),'handoff reconnect',16000);
  assert.ok(host.state&&host.state.swaps===false);assert.equal(host.people[0].bot,true);
 });
+
+test('native bridge room lifecycle keeps a microphone active when the document is hidden',async t=>{
+ const map=new Map(),configs=[], stops=[];
+ global.AndroidRoom={
+  open(url,id){const ws=new WebSocket(url);map.set(id,ws);ws.onopen=()=>__nativeRoomEvent(id,'open','');ws.onmessage=e=>__nativeRoomEvent(id,'message',e.data);ws.onclose=()=>__nativeRoomEvent(id,'close','');},
+  send(id,text){try{map.get(id).send(text);return true}catch{return false}},
+  pendingBytes(){return 0},close(id){map.get(id)?.close();map.delete(id)},endRoom(){stops.push('room')},
+  config(id,json){configs.push(JSON.parse(json))},requestMic(id,req){setTimeout(()=>__nativeMicResult(req,true),10)},
+  stopMic(){stops.push('mic')},talking(){return false}
+ };
+ require('../web/native.js');
+ const h=make('NativeHost',t),g=make('BrowserGuest',t);
+ g.native=false;
+ try{
+  await h.open('create');await until(()=>h.people.length===1);
+  await g.open('join',h.code);await until(()=>g.joined);
+  await h.microphone(true);await until(()=>g.people[0].mic);
+  assert.equal(h.local.native,true);assert.ok(configs.some(c=>c.send&&c.own===h.id&&c.key.length===44));
+  document.hidden=true;const prior=h.local;__nativeRoomEvent(h.bus.token,'pulse','');await wait(80);
+  assert.equal(h.local,prior);assert.equal(h.people[0].mic,true);
+  __nativeMicEnded();await until(()=>!g.people[0].mic);assert.equal(h.local,null);
+  document.hidden=false;await h.microphone(true);await until(()=>g.people[0].mic);
+  h.close();assert.ok(stops.includes('room'));
+ }finally{document.hidden=false;h.close();g.close();delete global.AndroidRoom;delete global.NativeRoom;}
+});

@@ -52,17 +52,15 @@ function face(c) {
 }
 const badge=(c,k)=>'<div class="sample">'+face({clan:c,kind:k})+'</div>';
 // Hand-lettered block wordmark. Bevels and the shadow are separate vector layers.
-const logo='<svg class="logo" viewBox="0 0 400 167" aria-label="UNO Power House" role="img">'+
-  '<defs><linearGradient id="goldInk" x2="0" y2="1"><stop stop-color="#fff8a0"/><stop offset=".4" stop-color="#ffdf34"/><stop offset="1" stop-color="#ff9d09"/></linearGradient>'+
-  '<linearGradient id="iceInk" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#fff"/><stop offset="1" stop-color="#b2caff"/></linearGradient>'+
-  '<g id="uno"><path fill-rule="evenodd" d="M0 0H28V66H55V0H83V76L69 90H13L0 77Z M91 0H120L150 44V0H177V90H149L118 45V90H91Z M184 14L198 0H258L269 11V76L255 90H195L184 79ZM212 23V67H241V23Z"/></g>'+
-  '<g id="power"><text x="0" y="0" style="font:italic 900 55px Arial,sans-serif;letter-spacing:-2px;stroke-width:2px" textLength="355" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g></defs>'+
-  '<g transform="rotate(-5 200 80)"><g transform="translate(78 12) skewX(-13)">'+
-  '<use href="#uno" y="9" fill="#3d33ac" stroke="#090921" stroke-width="15"/><use href="#uno" y="6" fill="#593fdf" stroke="#593fdf" stroke-width="4"/>'+
-  '<use href="#uno" fill="url(#iceInk)" stroke="#0c0d27" stroke-width="3"/>'+
-  '<path d="M132 -6l-15 32h13l-4 29 29-41h-13l7-20Z" stroke="#0b0c26" stroke-width="3" fill="url(#goldInk)"/></g>'+
-  '<g transform="translate(20 143)" stroke-linejoin="round"><text x="0" y="4" style="font:italic 900 55px Arial,sans-serif;letter-spacing:-2px" textLength="355" lengthAdjust="spacingAndGlyphs" stroke="#0b092b" stroke-width="13" fill="#0b092b">POWER HOUSE</text>'+
-  '<use href="#power" y="4" stroke="#eb5906" fill="#eb5906"/><use href="#power" fill="url(#goldInk)" stroke="#ffdc35"/></g></g></svg>';
+const logo='<svg class="logo" viewBox="0 0 400 166" aria-label="UNO Power House" role="img">'+
+  '<defs><linearGradient id="wordshine" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#dce8ff"/></linearGradient></defs>'+
+  '<g transform="translate(32 31)"><rect x="0" y="3" width="55" height="80" rx="9" fill="#ec5260" transform="rotate(-18 27 42)"/>'+
+  '<rect x="8" y="3" width="55" height="80" rx="9" fill="#358df5" transform="rotate(15 36 42)"/>'+
+  '<rect x="4" y="0" width="55" height="80" rx="9" fill="#101a35" stroke="#e5f0ff" stroke-width="3"/>'+
+  '<path d="M34 12 13 45h18l-7 24 27-36H32Z" fill="#ffd74b" stroke="#ffd74b" stroke-linejoin="round"/>'+
+  '<path d="M12 7h11M40 72h10" stroke="#50deaa" stroke-width="3" stroke-linecap="round"/></g>'+
+  '<g font-family="Power,Arial,sans-serif" font-weight="900"><text x="110" y="95" font-size="99" textLength="249" lengthAdjust="spacingAndGlyphs" fill="url(#wordshine)">UNO</text>'+
+  '<text x="111" y="132" font-size="33" textLength="247" lengthAdjust="spacingAndGlyphs" fill="#ffd74b" letter-spacing="4">POWER HOUSE</text></g></svg>';
 const splash=('<svg class="burst" viewBox="0 0 540 480" aria-hidden="true"><g transform="translate(270 240)">'+
   Array.from({length:42},(_,i)=>'<path transform="rotate('+i*360/42+')" fill="'+['#7a64ff','#2d9dff','#ba71ff'][i%3]+'" opacity="'+(.08+i%4*.035)+'" d="M0 0L'+(i%2?7:14)+' -'+(142+i%5*32)+' -10 -'+(100+i%4*43)+'Z"/>').join('')+
   '</g><g fill="none" stroke-linejoin="miter" stroke="#957dff" stroke-width="4"><path d="M20 310l77-88-40 9L173 93M506 85l-89 145 70-48-77 90m-83 91 109-35-31 42 115-69"/></g>'+
@@ -106,7 +104,7 @@ function symbolArt(k) {
     case 'turnFour':return [[8,-47,0],[-16,-22,1],[-36,9,3],[0,-2,2]].map(([x,y,c])=>block(x,y,28,41,ink[c])).join('')+stamp(arrowPair,0,1,.94);
     case 'six':return [[3,-55,1],[20,-35,2],[-15,-36,0],[-33,-4,2],[5,-3,3],[-14,12,1]].map(([x,y,c])=>block(x,y,25,42,ink[c])).join('');
     case 'ten':return [[5,-57,0],[-19,-43,1],[22,-41,3],[-33,-15,0],[-5,-25,4],[10,-9,1],[-34,19,2],[-19,3,3],[24,3,2],[-4,15,4]].map(([x,y,c])=>block(x,y,21,33,ink[c]||'#101019')+(c===4?stamp('<ellipse rx="7" ry="14" stroke="none" fill="#fff"/>',x+10,y+16,1,27):'')).join('');
-    case 'roulette':return sad(6,-30,0,8)+sad(17,-3,1,9)+sad(-18,-4,2,-11)+sad(-3,21,3,-4);
+    case 'roulette':return '<g stroke-width="2.5"><path d="M0 0V-33A33 33 0 0 1 33 0Z" fill="'+ink[0]+'"/><path d="M0 0H33A33 33 0 0 1 0 33Z" fill="'+ink[1]+'"/><path d="M0 0V33A33 33 0 0 1 -33 0Z" fill="'+ink[3]+'"/><path d="M0 0H-33A33 33 0 0 1 0 -33Z" fill="'+ink[2]+'"/><circle r="9" fill="#faffff"/><path d="M-3 0L16-25 5 3Z" fill="#fff"/><path d="M0-40L10-50H-10Z" fill="#fff"/></g>';
     case 'discard':return [-26,-9,9,24].map((deg,i)=>stamp(block(-11,-16,22,32),-9+10*i,-23-Math.min(i,3-i)*4,1,deg)).join('')+
       '<path d="M12-5Q12 3 0 10L0 6L-6 16L7 16L4 13Q17 5 16-5Z" fill="#101018" stroke="none"/>'+
       [6,3,0].map(y=>stamp('<path d="M-6 14H21L13 32H-16Z" stroke-width="2"/>',-16,5+y)).join('');
@@ -124,9 +122,9 @@ function tableFace(c){
   const mark=num?k:hit?'+'+hit:'';
   // Every card can be read from its exposed corner when overlapping.
   // Wilds have four square colour accents and a distinct dark field.
-  const edge=wild?'<g opacity=".95">'+[0,1,2,3].map((i)=>'<rect x="'+(11+i*24)+'" y="7" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/><rect x="'+(11+(3-i)*24)+'" y="170" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/>').join('')+'</g>':'<path fill="none" stroke="#fff" stroke-width="1.4" opacity=".72" d="M14 43V14H47M106 139v29H73"/>';
+  const edge=wild?'<g opacity=".95">'+[0,1,2,3].map((i)=>'<rect x="'+(11+i*24)+'" y="7" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/><rect x="'+(11+(3-i)*24)+'" y="170" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/>').join('')+'</g>':'<path fill="none" stroke="#fff" stroke-width="1" opacity=".6" d="M12 51V12H51M108 131v39H69"/><path fill="none" stroke="#fff" stroke-width="3" opacity=".9" d="M14 14h11M106 168H95"/>';
   const corner=mark?'<text x="27" y="39" font-size="'+(hit===10?24:30)+'" text-anchor="middle" stroke-width="2.5">'+mark+'</text>':stamp(symbol,28,30,.33);
-  const center=num?'<text x="60" y="111" font-size="89" text-anchor="middle" stroke-width="5">'+mark+'</text>':
+  const center=num?'<text x="60" y="111" font-size="91" text-anchor="middle" stroke-width="5">'+mark+'</text>':
     hit?'<text x="60" y="98" font-size="'+(hit===10?58:74)+'" text-anchor="middle" stroke-width="5">'+mark+'</text>'+
       (k==='turnFour'?stamp(arrowPair,60,114,.28):stamp(symbol,60,113,hit===10?.27:.30)):
       stamp(symbol,60,87,k==='roulette'?.85:.94);
@@ -134,10 +132,10 @@ function tableFace(c){
   const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':''):titles[k];
   // Asymmetric, offset ribbons rather than any existing card's oval design.
   const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'" aria-hidden="true"><svg viewBox="0 0 120 182">'+
-    '<path d="M8 62L112 25V63L8 100Z" fill="#ffffff" opacity="'+(wild?'.055':'.14')+'"/>'+
+    '<path d="M8 60L112 25V62L8 97Z" fill="#ffffff" opacity="'+(wild?'.055':'.14')+'"/>'+
     '<path d="M8 114L112 77V92L8 129Z" fill="#070a18" opacity=".15"/>'+
     '<path d="M8 128L112 91V97L8 134Z" fill="#ffffff" opacity=".16"/>'+edge+
-    '<g stroke="#11131a" stroke-width="3" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Arial,sans-serif" font-weight="900" style="paint-order:stroke fill">'+
+    '<g stroke="#11131a" stroke-width="3" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill">'+
     center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+unders+
     (label?'<rect x="17" y="129" width="86" height="11" rx="5" fill="#11131a" opacity=".82"/><text x="60" y="137" fill="white" text-anchor="middle" font-size="'+(label.length>10?8:9)+'" font-weight="800" letter-spacing=".3">'+label+'</text>':'')+
     '</svg></span>';

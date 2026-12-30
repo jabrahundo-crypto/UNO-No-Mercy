@@ -33,7 +33,7 @@
     }
     constructor(profile,emit,ctx){
       super(profile,emit);
-      this.relay=true;this.voice=new RelayVoice(this,ctx);
+      this.relay=true;this.native=!!root.NativeRoom;this.voice=new RelayVoice(this,ctx);
       this.known=new Map();this.lastSpoke=new Map();this.voiceN=0;
       this.retries=0;
     }
@@ -61,7 +61,7 @@
       const pub=encode(await crypto.subtle.exportKey('raw',identity.publicKey));
       if(this.closed||this.id!==id)return;
       this.identity=identity;this.pub=pub;
-      const ws=this.bus=new WebSocket(this.url);
+      const ws=this.bus=this.native?root.NativeRoom.connect(this,this.url):new WebSocket(this.url);
       this.openTimer=setTimeout(()=>{if(ws===this.bus)this.retry(lost);},10500);
       let chain=Promise.resolve();
       ws.onmessage=({data})=>{
@@ -72,6 +72,7 @@
         if(m.to==='voice'){this.hear(m).catch(()=>{});return;}
         chain=chain.then(()=>{if(ws===this.bus&&!this.closed)return this.envelope(m,ws);}).catch(()=>{});
       };
+      ws.onpulse=()=>{if(ws===this.bus)this.tick();};
       ws.onclose=()=>{if(ws===this.bus)this.retry(lost);};
       ws.onerror=()=>{if(ws===this.bus)this.retry(lost);};
       ws.onopen=()=>{
@@ -90,7 +91,7 @@
     cutBus(){
       clearTimeout(this.openTimer);clearInterval(this.pulse);clearTimeout(this.redial);
       const ws=this.bus;this.bus=null;
-      if(ws){ws.onclose=ws.onerror=ws.onmessage=ws.onopen=null;ws.close();}
+      if(ws){ws.onclose=ws.onerror=ws.onmessage=ws.onopen=ws.onpulse=null;ws.close();}
     }
     raw(data){
       if(this.bus?.readyState!==1)return false;
@@ -220,7 +221,7 @@
     }
     heartbeat(){
       clearInterval(this.pulse);
-      this.pulse=setInterval(()=>this.tick(),2200);
+      if(!this.native)this.pulse=setInterval(()=>this.tick(),2200);
     }
     tick(){
       if(this.closed||this.departing||this.bus?.readyState!==1)return;
@@ -228,7 +229,7 @@
       if(this.host){
         if(!this.links.size)this.raw({f:this.id,to:'keepalive'});
         for(const l of this.links.values()){
-          if(l.slot>=0&&now-l.lastReply>22000&&!document.hidden)this.drop(l);
+          if(l.slot>=0&&now-l.lastReply>22000&&(!document.hidden||this.native))this.drop(l);
         }
         return;
       }
@@ -239,7 +240,7 @@
         if(now-link.lastReply>6000)this.retry(noRoom);
         return;
       }
-      if(!document.hidden&&now-link.lastReply>12500)return this.retry(lost);
+      if((!document.hidden||this.native)&&now-link.lastReply>12500)return this.retry(lost);
       this.send({t:'poll',epoch:this.epoch,rev:this.state?.revision});
     }
     reconnect(reason){this.retry(reason||lost);}
@@ -292,9 +293,19 @@
       if(this.recovering||this.people.some(p=>p.away))return;
       super.begin();
     }
-    mix(){this.voice.sync();}
+    mix(){
+      if(!this.native){this.voice.sync();return;}
+      root.NativeRoom.config(this,{
+        own:this.id,key:this.sound||'',send:!!this.local&&!this.closed&&!this.departing&&!this.recovering&&
+          !this.people[this.seat]?.locked&&!(this.state?.winner>=0),
+        listen:this.speaker&&!this.closed&&!this.recovering&&!this.departing&&!(this.state?.winner>=0),
+        allowed:(this.routes||[]).filter((id,i)=>id&&this.voice.audible(i))
+      });
+    }
+    nativeMicEnded(){if(this.native&&!this.closed){this.silence();if(this.host)this.broadcast();else this.send({t:'mic',on:false});this.mix();this.emit('sync');}}
+
     silence(){
-      this.voice.stop();super.silence();this.inputs.delete(this.seat);
+      this.voice.stop();if(this.native)root.NativeRoom.stop();super.silence();this.inputs.delete(this.seat);
       if(this.host&&this.people[this.seat])this.people[this.seat].mic=false;
     }
     async microphone(on){
@@ -307,6 +318,13 @@
       if(this.local||this.starting||document.hidden||this.people[this.seat]?.locked)return;
       const seq=++this.micSeq;this.starting=true;
       try{
+        if(this.native){
+          const tr=await root.NativeRoom.microphone(this);
+          if(seq!==this.micSeq||this.closed||this.people[this.seat]?.locked){tr.stop();return;}
+          this.local=tr;
+          if(!this.send({t:'mic',on:true}))this.silence();
+          this.mix();this.emit('sync');return;
+        }
         this.voice.resume();
         const stream=await navigator.mediaDevices.getUserMedia({audio:{
           echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});
@@ -351,8 +369,10 @@
       this.close();
     }
     close(){
+      if(this.closed)return;
       this.cutBus();this.voice.reset();super.close();
       this.known.clear();this.soundKey=null;this.identity=null;this.secret=null;
+      if(this.native)root.NativeRoom.end(this);
     }
   }
   root.RelayRoom=RelayRoom;

@@ -50,6 +50,11 @@ jobs:
         with:
           java-version: '17'
           distribution: temurin
+      - name: Verify native codec and direct encrypted relay transport
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-tests"
+          javac -d "$RUNNER_TEMP/native-tests" android/src/RoomWire.java android/src/VoiceCodec.java tests/NativeWireCheck.java
+          java -cp "$RUNNER_TEMP/native-tests" com.jabrahundo.onupowerhouse.NativeWireCheck
       - name: Check Android SDK
         run: |
           if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then

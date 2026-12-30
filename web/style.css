@@ -318,3 +318,31 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
 .table-mode .backface{background:#f7f9ff;border-radius:9%/6%}
 .table-mode .backface:before{inset:3.1% 4.6%;border-radius:7%/4.5%;background:linear-gradient(145deg,#df263b 0 10%,#111b34 10% 43%,#2946ad 43% 46%,#10182c 46% 73%,#20a85a 73% 78%,#f6cc26 78% 90%,#111b34 90%);box-shadow:none}
 .table-mode .backface svg{width:91%;transform:none}
+
+/* Premium surface system: minimal deep-navy table, crisp colour-coded deck. */
+.sky{background:radial-gradient(ellipse at 50% 38%,#273d68 0%,#15213b 38%,#090f20 77%)}
+.sky:before{opacity:.09}.sky:after{opacity:.12}
+.burst{opacity:.14}
+.crest{filter:drop-shadow(0 5px 16px #04070f70);max-height:160px}
+.fan{filter:drop-shadow(0 15px 18px #030811a6)}
+.round,.soft,.choice,.tag{background:linear-gradient(#25354d,#16243c);border-color:#40516d}
+.round.hot,.choice.on,.soft.on{background:#113d3b;border-color:#4be5b1;color:#79f3ca}
+.cta{border-radius:15px}
+.home .cta{box-shadow:0 5px 0 #ba8618,0 12px 24px #04091460}
+.home .cta.violet{background:linear-gradient(135deg,#344c71,#1b304e);border:1px solid #6485b5;color:#f7faff;box-shadow:0 5px 0 #101c33,0 12px 24px #04091460}
+.home .nav{border-top:1px solid #29405b;padding-top:11px}
+#sheet{background:linear-gradient(145deg,#20314b,#111d34);border-color:#43546e;box-shadow:0 18px 70px #030811bb}
+.printed{background:linear-gradient(150deg,#fff,#dfe8f3 62%,#f5f9ff);box-shadow:0 0 0 1px #e7f3ff55,0 3px 0 #182133,0 6px 12px #01061184}
+.printed:before{inset:3.4% 4.8%;background:linear-gradient(152deg,var(--paper) 20%,var(--rim) 100%);box-shadow:inset 0 0 0 1px #ffffff48}
+.hue0{--paper:#ffdd42;--rim:#e5a91b}
+.hue1{--paper:#249cf6;--rim:#1263cb}
+.hue2{--paper:#fa4b54;--rim:#c81932}
+.hue3{--paper:#2ec77c;--rim:#118c50}
+.hue4{--paper:#303c50;--rim:#131c2a}
+.printed.wild-print:before{background:linear-gradient(155deg,#34445d,#111b2d 76%)}
+.printed svg text{font-family:Power,Arial,sans-serif}
+.table-mode .backface:before{background:linear-gradient(148deg,#ee5166 0 13%,#142747 13% 44%,#398cf4 44% 49%,#142747 49% 75%,#39bf8b 75% 80%,#f7cf48 80% 91%,#142747 91%)}
+.card.ghost-source{opacity:.28!important}
+.swipe-ghost{position:fixed;z-index:90;pointer-events:none;transform-origin:center center;will-change:transform,opacity;filter:drop-shadow(0 12px 15px #02050bd0)}
+#top.drop-ready{outline:3px solid #6df3bf;outline-offset:4px;border-radius:10px;box-shadow:0 0 28px #65f9b666}
+@media(prefers-reduced-motion:reduce){.swipe-ghost{transition:none!important}}
