@@ -110,92 +110,114 @@ function symbolArt(k) {
   }
 }
 const faces=new Map();
-// Original bright print: clean, saturated fields, a stepped central panel,
-// readable rank marks and a thin neutral edge. No metallic trim or oval art.
-const vivid=[
-  ['#ffc400','#e6a500','#ffdf43','#9c6500'],
-  ['#087eea','#035acc','#38b5ff','#033e96'],
-  ['#f1243c','#cf102e','#ff6573','#8e1025'],
-  ['#0ab952','#088f3c','#46e17f','#05642a'],
-  ['#101923','#090e16','#344657','#05080d']
+// Flashline: bold full-colour fields and original angular print details.
+// No dark centre panel, oval, downloaded artwork or brand assets.
+const flash=[
+  {base:'#ffca24',light:'#ffe671',shade:'#d99a06',ink:'#322207'},
+  {base:'#148eed',light:'#6bceff',shade:'#0867b4',ink:'#102b51'},
+  {base:'#ef2d46',light:'#ff7e88',shade:'#bb1534',ink:'#4c1120'},
+  {base:'#19b85e',light:'#79e999',shade:'#087d43',ink:'#103c28'},
+  {base:'#202a38',light:'#687a91',shade:'#101722',ink:'#111826'}
 ];
-const printColors=['#ffd033','#168dfa','#f63748','#1ec765'];
-const cleanReverse='<path d="M-32-21H8V-31L33-10 8 9V-2H-32Z"/><path d="M32 21H-8V31L-33 10-8-9V2H32Z"/>';
-const cleanSkip='<path fill-rule="evenodd" d="M0-34A34 34 0 1 1-.1-34ZM-22 13L13-22A26 26 0 0 0-22 13ZM22-13L-13 22A26 26 0 0 0 22-13Z"/>';
-const cleanAgain='<path d="M28-17A33 33 0 1 0 32 10L21 5A23 23 0 1 1 19-12L10-12 29 4 41-20 31-17Z"/>';
-const cleanDiscard='<g stroke-width="2.4">'+stamp(block(-13,-30,23,34),-17,0,1,-20)+stamp(block(-12,-30,24,34),0,-5,1,0)+stamp(block(-13,-30,23,34),17,0,1,20)+
- '<path d="M-7 8H7V20H18L0 37-18 20H-7Z"/></g>';
-function printSymbol(k){
-  if(k==='reverse'||k==='turnFour')return cleanReverse;
-  if(k==='skip')return cleanSkip;
-  if(k==='again')return cleanAgain;
-  if(k==='discard')return cleanDiscard;
-  return symbolArt(k);
+const flashColors=flash.slice(0,4).map(p=>p.base);
+const flashText=(value,x,y,size,weight=7,anchor='middle')=>
+ '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-family="Power,Arial,sans-serif" font-weight="900" textLength="'+(String(value).length===1?size*.47:String(value).length*size*.40)+'" lengthAdjust="spacingAndGlyphs" font-size="'+size+'" fill="#fff" stroke="#111722" stroke-width="'+weight+'" paint-order="stroke fill" stroke-linejoin="round">'+value+'</text>';
+const flashLabel=(value,y=288,size=21)=>'<text x="120" y="'+y+'" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="'+size+'" fill="#fff" stroke="#111722" stroke-width="3" paint-order="stroke fill" letter-spacing=".35">'+value+'</text>';
+const flashLine=(path,w=12)=>'<path d="'+path+'" fill="none" stroke="#111722" stroke-width="'+(w+7)+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path+'" fill="none" stroke="#fff" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const flashTile=(x,y,w,h,a=0,color='#fff')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="'+color+'" stroke="#111722" stroke-width="5" transform="rotate('+a+' '+(x+w/2)+' '+(y+h/2)+')"/>';
+function flashIcon(k,small=false){
+ switch(k){
+  case 'reverse':return flashLine('M62 145H165L144 124M165 145L144 166M178 218H75L96 197M75 218L96 239',19);
+  case 'skip':return '<g><circle cx="120" cy="181" r="61" fill="none" stroke="#111722" stroke-width="25"/><circle cx="120" cy="181" r="61" fill="none" stroke="#fff" stroke-width="17"/>'+flashLine('M79 222L161 140',16)+'</g>';
+  case 'again':return flashLine('M176 162A60 60 0 1 0 177 199M176 131V168H139',15)+'<g fill="#fff" stroke="#111722" stroke-width="3"><circle cx="96" cy="181" r="7"/><circle cx="120" cy="181" r="7"/><circle cx="144" cy="181" r="7"/></g>';
+  case 'discard':return flashTile(54,119,62,86,-18)+flashTile(88,109,64,91,0)+flashTile(122,119,62,86,18)+flashLine('M120 216V251M99 231L120 251 141 231',11);
+  case 'roulette':{
+   const points=[[120,115],[166,134],[185,180],[166,226],[120,245],[74,226],[55,180],[74,134]];
+   return '<g>'+flashColors.map((color,i)=>'<path d="M120 180L'+points[i*2].join(' ')+'L'+points[i*2+1].join(' ')+'L'+points[(i*2+2)%8].join(' ')+'Z" fill="'+(small?'#fff':color)+'" stroke="#121922" stroke-width="5"/>').join('')+
+     '<circle cx="120" cy="180" r="15" fill="#fff" stroke="#111722" stroke-width="5"/><path d="M120 99L133 126H107Z" fill="#fff" stroke="#111722" stroke-width="4"/></g>';
+  }
+  default:return '';
+ }
 }
-// Each class has a distinct high-contrast crest. Card outlines and rank marks
-// are original; corner ranks stay upright so 6 and 9 cannot be read backwards.
+const flashRanks={double:'+2',quad:'+4',turnFour:'+4',six:'+6',ten:'+10'};
+const flashCorner=(k,x,y)=>{
+ const mark=flashRanks[k]||(/^[0-9]$/.test(k)?k:'');
+ return mark?'<g transform="translate('+x+' '+y+')">'+flashText(mark,0,12,mark.length>2?28:36,3.7)+
+    (['6','9'].includes(k)?'<path d="M-9 18H9" stroke="#fff" stroke-width="2.5"/>':'')+'</g>':
+  '<g transform="translate('+x+' '+y+') scale(.25) translate(-120 -180)">'+flashIcon(k,true)+'</g>';
+};
+function flashArt(k,c){
+ if(/^[0-9]$/.test(k)){
+  return flashText(k,120,232,184,10)+(k==='0'?flashLabel('ROTATE',279,23):
+    k==='7'?flashLabel('SWAP',279,23):
+    ['6','9'].includes(k)?flashLine('M94 250H146',7):'');
+ }
+ if(k==='double'||k==='quad'){
+  const n=k==='double'?2:4;
+  return (n===2?flashTile(68,101,61,87,-12)+flashTile(112,105,61,87,11):
+    flashTile(56,104,45,68,-14)+flashTile(84,93,45,68,-5)+flashTile(112,99,45,68,7)+flashTile(140,113,45,68,15))+
+    flashText('+'+n,120,255,93,6)+flashLabel('DRAW',289,20);
+ }
+ if(k==='turnFour'||k==='six'||k==='ten'){
+  const n=k==='turnFour'?4:k==='six'?6:10;
+  let cards='';
+  // Distinct coloured pips on two aligned rows, not a copy of the reference's scattered artwork.
+  const per=Math.ceil(n/2);
+  for(let i=0;i<n;i++){
+    const row=i<per?0:1, col=i%per, len=row===0?per:n-per;
+    const w=n>6?22:30,h=n>6?32:39,gap=n>6?5:6;
+    cards+=flashTile(120-(len*(w+gap)-gap)/2+col*(w+gap),97+row*(h+6),w,h,0,flashColors[i%4]);
+  }
+  return cards+flashText('+'+n,120,k==='turnFour'?246:254,n===10?86:99,7)+
+    (k==='turnFour'?'<g transform="translate(120 266) scale(.22) translate(-120 -180)">'+flashIcon('reverse')+'</g>':'')+
+    flashLabel(k==='turnFour'?'REVERSE':'DRAW',k==='turnFour'?297:288,18);
+ }
+ const labels={reverse:'REVERSE',skip:'SKIP',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'ROULETTE'};
+ return flashIcon(k)+flashLabel(labels[k]||'',290,k==='discard'?19:22);
+}
 function tableFace(c){
-  const k=c.kind,key=c.clan+'-'+k;
-  if(faces.has(key))return faces.get(key);
-  const num=Arena.isNumber(c),hit=Arena.power(c),wild=c.clan===4;
-  const [base,shade,light,deep]=vivid[c.clan];
-  const titles={double:'DRAW 2',quad:'DRAW 4',six:'WILD DRAW 6',ten:'WILD DRAW 10',
-    turnFour:'REVERSE +4',skip:'SKIP',reverse:'REVERSE',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'COLOR ROULETTE'};
-  const accents={turnFour:'#b891ff',six:'#61d7ff',ten:'#ffba54',roulette:'#74e4a3'};
-  const accent=wild?accents[k]||'#ffe4a4':light;
-  const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':''):titles[k];
-  const mark=num?k:hit?'+'+hit:'';
-  const symbol=printSymbol(k);
-  const smallRank=mark?'<text x="0" y="7" font-size="'+(mark.length>2?22:25)+'" text-anchor="middle">'+mark+'</text>':stamp(symbol,0,0,.27);
-  const colorGlyph=[
-    '<circle r="4.8"/>','<path d="M0-6L6 0 0 6-6 0Z"/>','<path d="M-5-5H5V5H-5Z"/>','<path d="M0-6L6 5H-6Z"/>'
-  ];
-  const frame='<rect x="1" y="1" width="118" height="180" rx="10" fill="#101620"/>'+
-    '<rect x="4" y="4" width="112" height="174" rx="8" fill="'+(wild?'#111a27':base)+'"/>';
-  const coloredArt='<path d="M4 18Q4 4 16 4H104Q116 4 116 16V50L83 50 37 95H4Z" fill="'+shade+'"/>'+
-    '<path d="M4 100L53 51 116 51V71L69 118H4Z" fill="'+light+'" opacity=".8"/>'+
-    '<path d="M116 105V166Q116 178 104 178H16Q4 178 4 166V150L45 150 88 105Z" fill="'+deep+'" opacity=".8"/>'+
-    '<path d="M16 53L60 39 104 53V124L60 138 16 124Z" fill="'+deep+'" stroke="'+light+'" stroke-width="1.6"/>'+
-    '<path d="M20 58L60 45 100 58V120L60 132 20 120Z" fill="'+shade+'"/>'+
-    '<path d="M20 58L60 45 100 58 60 72Z" fill="'+base+'" opacity=".8"/>';
-  const wildArt='<path d="M4 16Q4 4 16 4H54L32 29 4 46Z" fill="#ef4557"/>'+
-    '<path d="M66 4H104Q116 4 116 16V46L88 29Z" fill="#329af5"/>'+
-    '<path d="M116 136V166Q116 178 104 178H68L88 153Z" fill="#45d785"/>'+
-    '<path d="M4 136L32 153 52 178H16Q4 178 4 166Z" fill="#ffd253"/>'+
-    '<path d="M7 48L60 20 113 48V134L60 162 7 134Z" fill="#172536" stroke="'+accent+'" stroke-opacity=".7" stroke-width="1.2"/>'+
-    '<path d="M16 57L60 35 104 57V125L60 147 16 125Z" fill="#0b1322" stroke="'+accent+'" stroke-opacity=".36" stroke-width="2"/>'+
-    (k==='ten'?'<path d="M69 37L30 100H57L48 146 94 73H66Z" fill="'+accent+'" opacity=".18"/>':
-     k==='six'?'<g stroke="'+accent+'" stroke-width="2" opacity=".23" fill="none"><circle cx="60" cy="88" r="45"/><circle cx="60" cy="88" r="37"/><path d="M60 43V133M15 88H105"/></g>':
-     k==='turnFour'?'<g transform="translate(60 90) scale(1.35)" fill="'+accent+'" opacity=".18">'+cleanReverse+'</g>':
-     '<g transform="translate(60 90) scale(1.44)" stroke="'+accent+'" fill="none" opacity=".25"><circle r="32"/><circle r="27"/><path d="M-36 0H36M0-36V36"/></g>');
-  const mainMark='<text x="60" y="'+(k==='turnFour'?'99':'115')+'" font-size="'+(num?91:hit===10?66:77)+'" text-anchor="middle">'+mark+'</text>';
-  const center=mark?mainMark+(k==='turnFour'?stamp(cleanReverse,60,115,.39):'')+
-      (num&&['6','9'].includes(k)?'<path d="M44 122H76" stroke="#fff" stroke-width="3.4" fill="none"/>':''):
-      stamp(symbol,60,90,k==='roulette'?1.03:.88);
-  const upper=wild?'<circle cx="94" cy="20" r="8" fill="#101620" stroke="'+accent+'" stroke-width="1.4"/>'+
-    '<g transform="translate(94 20)" fill="'+accent+'"><path d="M0-5L5 0 0 5-5 0Z"/></g>':
-    '<g transform="translate(96 20)" fill="#fff" stroke="#12202c" stroke-width="1">'+colorGlyph[c.clan]+'</g>';
-  const bottomLabel=label?'<rect x="17" y="142" width="86" height="14" rx="4" fill="#101620"/>'+
-    '<text x="60" y="152" fill="#fff" text-anchor="middle" font-size="'+(label.length>11?8.2:10)+'" font-weight="900" letter-spacing=".12">'+label+'</text>':'';
-  const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'"><svg viewBox="0 0 120 182" aria-hidden="true">'+frame+
-    (wild?wildArt:coloredArt)+upper+
-    '<g stroke="#09101a" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="#fff" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill" class="card-marks">'+
-    center+'<g stroke-width="1.8">'+stamp(smallRank,23,24)+stamp(smallRank,95,165,.85)+'</g></g>'+
-    bottomLabel+'</svg></span>';
-  faces.set(key,svg);return svg;
+ const k=c.kind,key=c.clan+'-'+k;
+ if(faces.has(key))return faces.get(key);
+ const wild=c.clan===4,p=flash[c.clan];
+ const field='<rect x="7" y="7" width="226" height="350" rx="19" fill="'+p.base+'"/>';
+ // Broad diagonal facets carry colour right through the face, and leave the main symbol unobstructed.
+ const colorField=field+
+  '<path d="M7 37L213 7Q233 7 233 27V76L7 152Z" fill="'+p.light+'" opacity=".66"/>'+
+  '<path d="M7 158L233 82V113L7 186Z" fill="'+p.light+'" opacity=".29"/>'+
+  '<path d="M7 300L233 217V338Q233 357 214 357H26Q7 357 7 338Z" fill="'+p.shade+'" opacity=".84"/>'+
+  '<path d="M7 276L233 195V205L7 287Z" fill="'+p.light+'" opacity=".68"/>';
+ const wildField=field+
+  '<path d="M7 44L82 7H132L7 80Z" fill="'+flashColors[0]+'"/>'+
+  '<path d="M7 91L190 7H213Q233 7 233 26L7 130Z" fill="'+flashColors[1]+'"/>'+
+  '<path d="M7 305L233 201V239L12 339Z" fill="'+flashColors[2]+'"/>'+
+  '<path d="M106 357L233 297V333Q233 357 211 357Z" fill="'+flashColors[3]+'"/>'+
+  '<path d="M7 269L233 165V174L7 278Z" fill="#75859a" opacity=".34"/>';
+ const glyphs=['<circle r="4.5"/>','<path d="M0-5L5 0 0 5-5 0Z"/>','<rect x="-4.5" y="-4.5" width="9" height="9"/>','<path d="M0-5L5 4H-5Z"/>'];
+ const colorTag=wild?'<g fill="'+flashColors[0]+'"><rect x="188" y="24" width="8" height="8" rx="1"/></g><g fill="'+flashColors[1]+'"><rect x="199" y="24" width="8" height="8" rx="1"/></g><g fill="'+flashColors[2]+'"><rect x="188" y="35" width="8" height="8" rx="1"/></g><g fill="'+flashColors[3]+'"><rect x="199" y="35" width="8" height="8" rx="1"/></g>':
+    '<g transform="translate(203 32) scale(1.8)" fill="#fff" stroke="#111722" stroke-width="1.7">'+glyphs[c.clan]+'</g>';
+ const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'"><svg viewBox="0 0 120 182" aria-hidden="true"><g transform="scale(.5)">'+
+  '<rect x="1" y="1" width="238" height="362" rx="25" fill="#111722"/>'+
+  (wild?wildField:colorField)+
+  '<rect x="12" y="12" width="216" height="340" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.7"/>'+
+  // Corner markings are upright for easier recognition of 6 and 9.
+  flashCorner(k,37,43)+flashCorner(k,203,320)+colorTag+
+  flashArt(k,c.clan)+'</g></svg></span>';
+ faces.set(key,svg);return svg;
 }
+
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
 
 function hero() {
   return '<div class="hero"><div class="crest">'+logo+'</div><div class="fan">'+
     printBadge(1,'reverse')+printBadge(2,'quad')+printBadge(4,'ten')+'</div></div>';
 }
-const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true">'+
- '<rect x="2" y="2" width="116" height="178" rx="10" fill="#101621" stroke="#8c99a8" stroke-width="1.5"/>'+
- '<rect x="7" y="7" width="106" height="168" rx="7" fill="#122442" stroke="#547092" stroke-width="1"/>'+
- '<path d="M8 8H42L8 48Z" fill="#f1243c"/><path d="M112 8H78L112 48Z" fill="#168dfa"/>'+
- '<path d="M112 174H78L112 134Z" fill="#1ec765"/><path d="M8 174H42L8 134Z" fill="#ffd033"/>'+
- '<path d="M14 55L60 24 106 55V127L60 158 14 127Z" fill="#0d172a" stroke="#435b7a" stroke-width="1.4"/>'+
- '<g transform="translate(18 32) scale(.70)">'+crestArt+'</g>'+
- '<g text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900"><text x="60" y="123" font-size="38" fill="#fff" textLength="90" lengthAdjust="spacingAndGlyphs">UNO</text>'+
- '<text x="60" y="141" font-size="13" fill="#fff" textLength="94" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g></svg>';
+// Original Power House back: same bold colours, with existing project branding.
+const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true"><g transform="scale(.5)">'+
+ '<rect x="1" y="1" width="238" height="362" rx="25" fill="#101722"/>'+
+ '<rect x="7" y="7" width="226" height="350" rx="19" fill="#1b283d"/>'+
+ '<path d="M8 45L128 8H200L8 89Z" fill="#ffca24"/><path d="M8 100L232 23V70L8 142Z" fill="#148eed"/>'+
+ '<path d="M8 304L232 225V271L13 339Z" fill="#ef2d46"/><path d="M111 356L232 309V337Q232 356 210 356Z" fill="#19b85e"/>'+
+ '<path d="M19 137L69 99H205L221 124V244L170 282H35L19 257Z" fill="#17243a" stroke="#e3eaf3" stroke-width="2.5"/>'+
+ '<g transform="translate(60 106) scale(.98)">'+crestArt+'</g>'+
+ '<g fill="#fff" text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900" stroke="#101722" stroke-width="3" paint-order="stroke fill"><text x="120" y="226" font-size="76" textLength="158" lengthAdjust="spacingAndGlyphs">UNO</text>'+
+ '<text x="120" y="259" font-size="28" textLength="170" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g></g></svg>';
