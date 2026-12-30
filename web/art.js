@@ -68,10 +68,10 @@ const colors=['হলুদ','নীল','লাল','সবুজ','ওয়�
 const ink=['#ffc910','#087ee4','#f40d2b','#109539'];
 const tableNames={double:'Draw +2',quad:'Draw +4',six:'Wild Draw +6',ten:'Wild Draw +10',
   turnFour:'Wild Reverse +4',skip:'Skip',reverse:'Reverse',again:'Skip Everyone',
-  discard:'Discard All',roulette:'Wild Color Roulette','7':'7 · Swap','0':'0 · Pass'};
+  discard:'Discard All',roulette:'Wild Color Roulette','7':'7 · Swap','0':'0 · Rotate'};
 const tableHints={
-  '0':'খেলার দিকে প্রত্যেকে পরের জনকে নিজের হাত দেবেন।',
-  '7':'অন্য একজনকে বেছে নিয়ে হাত বদল করুন।',
+  '0':'০ ও ৭ হাত বদল চালু থাকলে খেলার দিকে প্রত্যেকে পরের জনকে নিজের হাত দেবেন।',
+  '7':'০ ও ৭ হাত বদল চালু থাকলে অন্য একজনকে বেছে নিয়ে হাত বদল করুন।',
   double:'পরের জন ২টি কার্ড নেবেন অথবা +২ বা বেশি খেলবেন।',
   quad:'পরের জন ৪টি কার্ড নেবেন অথবা +৪ বা বেশি খেলবেন।',
   six:'রং বেছে নিন। পরের জনকে +৬ বা +১০ খেলতে হবে, নইলে কার্ড নিতে হবে।',

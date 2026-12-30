@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const Arena=require('../web/engine.js');
 const ctx=vm.createContext({Arena});
-vm.runInContext(fs.readFileSync('web/art.js','utf8')+'\nthis.cardArt=tableFace;this.names=animalNames;this.portraitArt=portrait;',ctx);
+vm.runInContext(fs.readFileSync('web/art.js','utf8')+'\nthis.cardArt=tableFace;this.cardTitle=tableTitle;this.names=animalNames;this.portraitArt=portrait;',ctx);
 test('each of 68 distinct faces has printable SVG and the 168-card deck keeps actual counts',()=>{
   const groups=new Map();
   for(const c of Arena.tableDeck()){
@@ -14,6 +14,8 @@ test('each of 68 distinct faces has printable SVG and the 168-card deck keeps ac
   }
   assert.equal(Arena.tableDeck().length,168);
   assert.equal(groups.size,68);
+  assert.equal(ctx.cardTitle({kind:"0",clan:2}),"0 · Rotate");
+  assert.equal(ctx.cardTitle({kind:"7",clan:2}),"7 · Swap");
   const art=new Set();
   for(const {c,count} of groups.values()){
     const face=ctx.cardArt(c);

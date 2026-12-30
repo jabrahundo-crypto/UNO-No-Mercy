@@ -130,7 +130,8 @@ public final class UpdateBridge {
     });}
     @JavascriptInterface public void voiceNotifications(){main.post(()->{
         if(disposed||!activity.roomVisible())return;
-        try{activity.startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        try{RoomVoiceService.ensureChannel(activity);
+            activity.startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE,activity.getPackageName())
             .putExtra(Settings.EXTRA_CHANNEL_ID,RoomVoiceService.CHANNEL));}catch(Exception ignored){}
     });}
