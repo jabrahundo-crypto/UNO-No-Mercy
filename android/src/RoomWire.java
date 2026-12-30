@@ -18,7 +18,7 @@ final class RoomWire {
     private final AtomicBoolean stopped=new AtomicBoolean();
     private final ArrayBlockingQueue<Frame> q=new ArrayBlockingQueue<>(80);
     private final SecureRandom random=new SecureRandom();
-    private volatile Socket socket;
+    private volatile Socket rawSocket;
     private volatile boolean ready;
     private volatile OutputStream out;
     private Thread reader,writer;
@@ -51,9 +51,9 @@ final class RoomWire {
     }
     private void run(){
         try {
-            Socket raw=new Socket();socket=raw;raw.connect(new InetSocketAddress(HOST,443),9000);raw.setSoTimeout(12000);
+            Socket raw=new Socket();rawSocket=raw;if(stopped.get()){raw.close();return;}raw.connect(new InetSocketAddress(HOST,443),9000);raw.setSoTimeout(12000);
             SSLSocket tls=(SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault()).createSocket(raw,HOST,443,true);
-            socket=tls;SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");tls.setSSLParameters(params);
+            SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");tls.setSSLParameters(params);
             tls.startHandshake();if(stopped.get())return;
             tls.setTcpNoDelay(true);tls.setSoTimeout(60000);
             InputStream in=new BufferedInputStream(tls.getInputStream());out=tls.getOutputStream();
@@ -100,7 +100,10 @@ final class RoomWire {
     }
     void close(){
         if(!stopped.compareAndSet(false,true))return;ready=false;q.clear();
-        Socket s=socket;if(s!=null)try{s.close();}catch(IOException ignored){}
+        // TLS close may write close_notify and block in Conscrypt; never do that on the UI thread.
+        // Close the underlying transport off-main to unblock its reader and writer.
+        Socket s=rawSocket;
+        if(s!=null)new Thread(()->{try{s.close();}catch(IOException ignored){}},"UNO relay close").start();
         if(writer!=null)writer.interrupt();
         listener.closed();
     }
