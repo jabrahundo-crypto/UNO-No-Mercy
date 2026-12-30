@@ -62,6 +62,7 @@ async def server():
     app = web.Application()
     app.router.add_get('/peerjs',broker)
     app.router.add_get('/onu-room-v3-{channel}',relay)
+    app.router.add_get('/onu-room-v4-{channel}',relay)
     app.router.add_get('/test',client)
     app.router.add_get('/index.html',test_interface)
     app.router.add_get('/{file:room.js|engine.js|relay.js}',script)
@@ -94,7 +95,7 @@ async def main():
             await page.wait_for_function('room.seat>0')
         await host.evaluate("""()=>{let seed=26;
             const original=Arena.startTable;
-            Arena.startTable=n=>original(n,()=> (seed=1664525*seed+1013904223>>>0)/4294967296);
+            Arena.startTable=(n,_random,legacy)=>original(n,()=> (seed=1664525*seed+1013904223>>>0)/4294967296,legacy);
             room.begin(); Arena.startTable=original;
         }""")
         for i,page in enumerate(pages):
