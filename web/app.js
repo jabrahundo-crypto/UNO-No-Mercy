@@ -59,7 +59,7 @@ function home(){
     hero()+'<div class="home-bottom"><div class="menu">'+
     cta('online','<span>অনলাইনে খেলুন<small>বন্ধুদের সঙ্গে · ২–৬ জন</small></span>'+icon('right','end'),'world')+
     cta('offline','<span>'+(resume?'ম্যাচে ফিরুন':'অফলাইনে খেলুন')+'<small>'+(resume?'আগের খেলা চালিয়ে যান':'কম্পিউটারের বিরুদ্ধে')+'</small></span>'+icon('right','end'),'bot','violet')+
-    '</div><nav class="nav"><button data-do="rules">'+icon('book')+'নিয়ম</button><button data-do="powers">'+icon('cards')+'পাওয়ার কার্ড</button><button data-do="stats">'+icon('cup')+'ফলাফল</button></nav></div></div>';
+    '</div><nav class="nav"><button data-do="rules">'+icon('book')+'নিয়ম</button><button data-do="powers">'+icon('cards')+'সব কার্ড</button><button data-do="stats">'+icon('cup')+'ফলাফল</button></nav></div></div>';
   if(latest) showUpdate();
 }
 function settings(){
@@ -145,17 +145,52 @@ function rules(){
     '<p>জয়ী পাবেন ৩০ পয়েন্ট ও প্রতিপক্ষের প্রতি কার্ডে ১ পয়েন্ট। বাদ পড়া প্রতিজনের জন্য ২২ পয়েন্ট যোগ হবে।</p>'+
     cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
 }
-function powers(){
-  if(isTable()) return openPanel('powers','পাওয়ার কার্ড','<div class="stack guide">'+
-    ['turnFour','six','ten','roulette','double','quad','skip','reverse','again','discard','7','0'].map((kind,i)=>{
-      const c={kind,clan:i<4?4:[3,2,0,1][i%4]};
-      return '<div class="row">'+printBadge(c.clan,kind)+'<div><h3>'+tableTitle(c)+'</h3><p>'+tableHint(c)+'</p></div></div>';
-    }).join('')+'</div>');
-  const kinds=['nova','blast','fang','surge','spark','mirror','freeze','sweep','shift','flip'];
-  openPanel('powers','পাওয়ার কার্ড','<div class="stack guide">'+kinds.map((kind,i)=>{
-    const c={kind,clan:['nova','shift'].includes(kind)?4:(i+1)%4};
-    return '<div class="row">'+badge(c.clan,kind)+'<div><h3>'+title(c)+(Arena.power(c)?'  +'+Arena.power(c):'')+'</h3><p>'+info(c)+'</p></div></div>';
-  }).join('')+'</div>');
+let galleryFilter=-1,galleryScroll=0;
+function galleryCatalog(){
+  const table=isTable(),legacy=table&&game?.mode==='table'&&game.deckSize!==Arena.GOLD_TABLE_SIZE;
+  const deck=table?Arena.tableDeck(legacy):Arena.deck();
+  const map=new Map();
+  for(const c of deck){
+    const key=c.clan+'-'+c.kind;
+    if(map.has(key))map.get(key).copies++;
+    else map.set(key,{...c,copies:1});
+  }
+  const order=['0','1','2','3','4','5','6','7','8','9','double','quad','skip','reverse','again','discard','turnFour','six','ten','roulette'];
+  const items=[...map.values()].sort((a,b)=>a.clan-b.clan||(table?order.indexOf(a.kind)-order.indexOf(b.kind):a.id-b.id));
+  return {deck,items,table,labels:table?colors:clans};
+}
+function powers(filter=-1,scroll=0){
+  const {deck,items,table,labels}=galleryCatalog();
+  galleryFilter=Number.isInteger(filter)&&filter>=-1&&filter<=4?filter:-1;
+  const tabs=[-1,0,1,2,3,4].map(i=>'<button class="catalog-filter '+(i===galleryFilter?'active':'')+'" data-do="catalog'+i+'" aria-pressed="'+(i===galleryFilter)+'">'+
+      (i>=0?'<i class="catalog-dot hue'+i+'"></i>':'')+(i===-1?'সব':labels[i])+'</button>').join('');
+  const groups=(galleryFilter===-1?[0,1,2,3,4]:[galleryFilter]).map(clan=>{
+    const cards=items.filter(c=>c.clan===clan);
+    if(!cards.length)return '';
+    const total=cards.reduce((n,c)=>n+c.copies,0);
+    return '<section class="catalog-group" aria-label="'+esc(labels[clan])+'"><div class="catalog-head"><h3><i class="catalog-dot hue'+clan+'"></i>'+esc(labels[clan])+'</h3><small>'+bn(total)+'টি</small></div>'+
+      '<div class="catalog-grid">'+cards.map(c=>{
+        const name=table?tableTitle(c):title(c);
+        const caption=table&&Arena.isNumber(c)?c.kind:name;
+        return '<button class="catalog-card" data-do="catalogcard'+c.id+'" aria-label="'+esc(labels[clan]+' '+name+', '+bn(c.copies)+'টি; বিস্তারিত দেখুন')+'">'+
+          '<span class="catalog-face '+(table?'paper':'')+'">'+(table?tableFace(c):face(c))+'</span>'+
+          '<span class="catalog-name">'+esc(caption)+'</span><small>×'+bn(c.copies)+'</small></button>';
+      }).join('')+'</div></section>';
+  }).join('');
+  openPanel('powers','সব কার্ড','<div class="catalog"><div class="catalog-overview"><strong>'+bn(deck.length)+'টি কার্ড</strong><span>'+bn(items.length)+'টি আলাদা ডিজাইন</span></div>'+
+    '<div class="catalog-filters" aria-label="কার্ডের রং">'+tabs+'</div>'+groups+'</div>');
+  sheet.scrollTop=scroll;
+}
+function catalogDetail(id){
+  const {items,table,labels}=galleryCatalog(), c=items.find(x=>x.id===id);
+  if(!c)return;
+  galleryScroll=sheet.scrollTop;
+  const name=table?tableTitle(c):title(c);
+  openPanel('catalogdetail',name,'<div class="stack card-detail">'+
+    '<div class="detail-face '+(table?'paper':'')+'">'+(table?tableFace(c):face(c))+'</div>'+
+    '<div class="detail-meta"><span><i class="catalog-dot hue'+c.clan+'"></i>'+esc(labels[c.clan])+'</span><strong>ডেকে '+bn(c.copies)+'টি</strong></div>'+
+    '<p>'+esc(table?tableHint(c):info(c))+'</p>'+
+    '<button class="soft" data-do="catalogback">'+icon('back')+' সব কার্ডে ফিরুন</button></div>');
 }
 function stats(){
   openPanel('stats','আমার ফলাফল','<div class="stack"><div class="between summary"><div>ম্যাচ <b>'+bn(opt.games)+'</b></div><div>জয় <b>'+bn(opt.wins)+'</b></div><div class="gold">পয়েন্ট <b>'+bn(opt.score)+'</b></div></div><h3>সাম্প্রতিক ম্যাচ</h3>'+
@@ -590,6 +625,7 @@ function leave(){
 window.goBack=()=>{
   if(online?.departing)return true;
   if(panel==='won') home();
+  else if(panel==='catalogdetail')powers(galleryFilter,galleryScroll);
   else if(panel){hide();schedule();}
   else if(scene==='arena')leave();
   else if(scene==='lobby'){const r=online;if(r)r.depart().finally(()=>{if(online===r)home();});else home();}
@@ -624,6 +660,9 @@ document.addEventListener('click',async e=>{
   else if(k==='rules')rules();
   else if(k==='stats')stats();
   else if(k==='powers')powers();
+  else if(k==='catalogback')powers(galleryFilter,galleryScroll);
+  else if(k.startsWith('catalogcard'))catalogDetail(+k.slice(11));
+  else if(k.startsWith('catalog'))powers(+k.slice(7));
   else if(k==='offline')offline();
   else if(k.startsWith('size')){count=+k[4];offline();}
   else if(k==='start'||k==='resume') beginOffline(k==='resume');

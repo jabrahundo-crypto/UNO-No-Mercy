@@ -37,10 +37,26 @@ async def test():
         await p.reload()
         assert await p.locator('.profile strong').inner_text()=='রানা'
         await click(p,'powers')
-        assert await p.locator('.guide .printed').count()==12
-        assert await p.locator('.guide .wild-print').count()==4
-        print('PASS brand spelling and wild card styling')
+        assert await p.locator('.catalog .printed').count()==68
+        assert await p.locator('.catalog .wild-print').count()==4
+        assert '১৬৮' in await p.locator('.catalog-overview').inner_text()
+        assert '৬৮' in await p.locator('.catalog-overview').inner_text()
+        assert await p.locator('.catalog-group').count()==5
+        await click(p,'catalog2')
+        assert await p.locator('.catalog .printed').count()==16
+        assert await p.locator('.catalog .wild-print').count()==0
         await p.screenshot(path='out/screens/cards.png',animations='disabled')
+        await p.locator('.catalog-card').first.click()
+        assert await p.locator('.detail-face .printed').count()==1
+        await p.screenshot(path='out/screens/card-detail.png',animations='disabled')
+        await click(p,'catalogback')
+        assert await p.locator('.catalog .printed').count()==16
+        await click(p,'catalog4')
+        assert await p.locator('.catalog .wild-print').count()==4
+        await p.screenshot(path='out/screens/wild-cards.png',animations='disabled')
+        await click(p,'catalog-1')
+        assert await p.locator('.catalog .printed').count()==68
+        print('PASS complete deck collection, color filters, per-card details and wild art')
         await click(p,'close')
         for w,h in [(320,568),(360,640),(390,844),(412,915),(844,390),(640,360),(568,320)]:
             await p.set_viewport_size({'width':w,'height':h})

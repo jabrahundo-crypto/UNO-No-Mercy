@@ -109,62 +109,64 @@ function symbolArt(k) {
   }
 }
 const faces=new Map();
-// Each colour has an independent jewel palette. The die-cut gold perimeter,
-// faceted angled ribbons and deep central plate match the approved brand concept.
-const gem=[
-  ['#ffe263','#ffc020','#bd7408','#754505','#4b2a03'],
-  ['#51c8ff','#087bf3','#0758bc','#06336c','#031b40'],
-  ['#ff6c69','#ed293b','#bc1029','#710d1b','#470915'],
-  ['#5cf292','#0ac76c','#078f46','#064d2e','#042d1a'],
-  ['#9cacc8','#263344','#1c2433','#111720','#0a0d13']
+// Original bright print: clean, saturated fields, a stepped central panel,
+// mirrored rank marks and a thin neutral edge. No metallic trim or oval art.
+const vivid=[
+  ['#ffc400','#e6a500','#ffdf43','#9c6500'],
+  ['#087eea','#035acc','#38b5ff','#033e96'],
+  ['#f1243c','#cf102e','#ff6573','#8e1025'],
+  ['#0ab952','#088f3c','#46e17f','#05642a'],
+  ['#101923','#090e16','#344657','#05080d']
 ];
+const printColors=['#ffd033','#168dfa','#f63748','#1ec765'];
+const cleanReverse='<path d="M-32-21H8V-31L33-10 8 9V-2H-32Z"/><path d="M32 21H-8V31L-33 10-8-9V2H32Z"/>';
+const cleanSkip='<path fill-rule="evenodd" d="M0-34A34 34 0 1 1-.1-34ZM-22 13L13-22A26 26 0 0 0-22 13ZM22-13L-13 22A26 26 0 0 0 22-13Z"/>';
+const cleanAgain='<path d="M28-17A33 33 0 1 0 32 10L21 5A23 23 0 1 1 19-12L10-12 29 4 41-20 31-17Z"/>';
+const cleanDiscard='<g stroke-width="2.4">'+stamp(block(-13,-30,23,34),-17,0,1,-20)+stamp(block(-12,-30,24,34),0,-5,1,0)+stamp(block(-13,-30,23,34),17,0,1,20)+
+ '<path d="M-7 8H7V20H18L0 37-18 20H-7Z"/></g>';
+function printSymbol(k){
+  if(k==='reverse'||k==='turnFour')return cleanReverse;
+  if(k==='skip')return cleanSkip;
+  if(k==='again')return cleanAgain;
+  if(k==='discard')return cleanDiscard;
+  return symbolArt(k);
+}
 function tableFace(c){
   const k=c.kind,key=c.clan+'-'+k;
   if(faces.has(key))return faces.get(key);
   const num=Arena.isNumber(c),hit=Arena.power(c),wild=c.clan===4;
-  const [g1,g2,g3,g4,g5]=gem[c.clan];
+  const [base,shade,light,deep]=vivid[c.clan];
   const titles={double:'DRAW 2',quad:'DRAW 4',six:'WILD DRAW 6',ten:'WILD DRAW 10',
     turnFour:'REVERSE +4',skip:'SKIP',reverse:'REVERSE',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'COLOR ROULETTE'};
-  const symbol=symbolArt(k),mark=num?k:hit?'+'+hit:'';
-  const poly=(d,fill,op='')=>'<path d="'+d+'" fill="'+fill+'"'+(op?' opacity="'+op+'"':'')+'/>';
-  const frame='<path d="M13 5H107L116 14V168L107 177H13L4 168V14Z" fill="#101218" stroke="#8d939e" stroke-width="1.25"/>'+
-    '<path d="M14 9H106L112 15V167L106 173H14L8 167V15Z" fill="'+g5+'" stroke="#f1c96b" stroke-width="1.5"/>'+
-    '<path d="M15 11H105L110 16V165L105 171H15L10 166V16Z" fill="'+g4+'"/>';
-  const shield=poly('M62 31H89L109 57V122L62 151H33L11 124V60Z',g5)+
-    poly('M62 31H89L109 57 62 43 11 60Z',g3,'.42')+
-    poly('M11 60L62 43 109 106 62 151 33 151 11 124Z',g4,'.43')+
-    '<path d="M62 31H89L109 57V122L62 151H33L11 124V60Z" fill="none" stroke="'+(wild?'#536074':g2)+'" stroke-width="1.5"/>';
-  function edgeFacet(p,light,main,deep){
-    return '<g'+(p?' transform="rotate(180 60 91)"':'')+'>'+
-      poly('M10 16L15 11H103L66 43 10 79Z',deep)+
-      poly('M48 11H103L66 43H51L10 78V64Z',main)+
-      poly('M63 11H103L67 40 56 34Z',light,'.83')+
-      poly('M10 64L51 29 64 34 11 82Z',light,'.9')+
-      poly('M103 11L110 17 110 56 90 32Z',main)+
-      poly('M103 11L110 17 90 32 97 20Z',light,'.78')+'</g>';
-  }
-  let facets;
-  if(wild){
-    // Four independently recognisable colour corners, without ornamental ovals.
-    facets=edgeFacet(false,'#ff6c69','#ed293b','#780e1e')+edgeFacet(true,'#5df697','#0ac76c','#05522c')+
-       poly('M87 11H105L110 17V57L91 34 73 34Z','#087bf3')+
-       poly('M87 11H105L91 34H73Z','#56caff')+
-       poly('M33 171H15L10 165V125L29 148H47Z','#ffc020')+
-       poly('M33 171H15L29 148H47Z','#ffdf5b');
-  }else facets=edgeFacet(false,g1,g2,g3)+edgeFacet(true,g1,g2,g3);
-  const corner=mark?'<text x="27" y="35" font-size="'+(hit===10?22:29)+'" text-anchor="middle">'+mark+'</text>':stamp(symbol,26,29,k==='roulette'?.33:.31);
-  const center=num?'<text x="60" y="123" font-size="92" text-anchor="middle">'+mark+'</text>':
-    hit?'<text x="60" y="'+(k==='turnFour'?'106':'116')+'" font-size="'+(hit===10?64:83)+'" text-anchor="middle">'+mark+'</text>'+
-      (k==='turnFour'?stamp(arrowPair,60,124,.32):''):
-      stamp(symbol,60,89,k==='roulette'?1.05:1.03);
-  const unders=num&&['6','9'].includes(k)?'<path d="M44 130H77" stroke="#fff" stroke-width="3" stroke-linecap="round"/>':'';
+  const symbol=printSymbol(k),mark=num?k:hit?'+'+hit:'';
+  const frame='<rect x="1" y="1" width="118" height="180" rx="11" fill="#101621" stroke="#687581" stroke-width="1"/>'+
+    '<rect x="5" y="5" width="110" height="172" rx="8" fill="'+base+'"/>'+
+    '<rect x="6.5" y="6.5" width="107" height="169" rx="7" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/>';
+  const colorField='<path d="M10 12H110V37L80 37 36 78H10Z" fill="'+shade+'"/>'+
+    '<path d="M110 170H10V145H40L84 104H110Z" fill="'+shade+'"/>'+
+    '<path d="M10 60L34 37H77L40 71H10ZM110 122L86 145H43L80 111H110Z" fill="'+light+'" opacity=".8"/>'+
+    '<path d="M16 54Q16 49 22 49H83L105 71V122Q105 128 99 128H37L16 106Z" fill="'+light+'"/>'+
+    '<path d="M18 58H81L103 78V119L77 103H18Z" fill="'+base+'" opacity=".48"/>'+
+    '<path d="M18 54H82L103 74V124H38L18 104Z" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="1.3"/>';
+  // Wilds have four distinct colour blocks along the sides, not the logo of another deck.
+  const wildField='<path d="M10 12H34V48L10 69Z" fill="'+printColors[2]+'"/>'+
+    '<path d="M86 12H110V69L86 47Z" fill="'+printColors[1]+'"/>'+
+    '<path d="M110 170H86V134L110 113Z" fill="'+printColors[3]+'"/>'+
+    '<path d="M34 170H10V113L34 135Z" fill="'+printColors[0]+'"/>'+
+    '<path d="M16 55L42 35H78L104 55V127L78 147H42L16 127Z" fill="#172330" stroke="#40536a" stroke-width="1.4"/>'+
+    '<path d="M20 60L44 40H76L100 60V122L76 142H44L20 122Z" fill="#202e3d"/>';
+  const corner=mark?'<text x="27" y="36" font-size="'+(hit===10?24:32)+'" text-anchor="middle">'+mark+'</text>':stamp(symbol,27,28,k==='roulette'?.31:.32);
+  const center=num?'<text x="60" y="124" font-size="98" text-anchor="middle">'+mark+'</text>':
+    hit?'<text x="60" y="'+(k==='turnFour'?'104':hit===10?'117':'122')+'" font-size="'+(hit===10?68:hit===2?90:85)+'" text-anchor="middle">'+mark+'</text>'+
+      (k==='turnFour'?stamp(cleanReverse,60,116,.39):''):
+      stamp(symbol,60,89,k==='roulette'?1.0:1.0);
+  const unders=num&&['6','9'].includes(k)?'<path d="M43 131H77" stroke="#111923" stroke-width="5.2" stroke-linecap="round"/><path d="M43 131H77" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>':'';
   const label=num?(k==='0'?'PASS':k==='7'?'SWAP':''):titles[k];
   const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'" aria-hidden="true"><svg viewBox="0 0 120 182">'+
-    frame+shield+facets+
-    '<path d="M14 9H106L112 15V167L106 173H14L8 167V15Z" fill="none" stroke="#f3cf75" stroke-width="1.5"/>'+
-    '<g stroke="#0b101a" stroke-width="1.3" fill="#fffef9" stroke-linejoin="round" stroke-linecap="round" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill" class="card-marks">'+
-    center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+unders+
-    (label?'<rect x="24" y="139" width="72" height="9" rx="4.5" fill="#080d15" opacity=".72"/><text x="60" y="146" fill="#fdf7e8" text-anchor="middle" font-size="'+(label.length>10?7:8)+'" font-weight="800" letter-spacing=".15">'+label+'</text>':'')+
+    frame+(wild?wildField:colorField)+
+    '<g stroke="#111923" stroke-width="3.2" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill" class="card-marks">'+
+    center+'<g stroke-width="1.7">'+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g></g>'+unders+
+    (label?'<rect x="20" y="141" width="80" height="11" rx="5" fill="#131a25" opacity=".88"/><text x="60" y="149" fill="white" text-anchor="middle" font-size="'+(label.length>10?7:9)+'" font-weight="800" letter-spacing=".2">'+label+'</text>':'')+
     '</svg></span>';
   faces.set(key,svg);return svg;
 }
@@ -174,9 +176,12 @@ function hero() {
   return '<div class="hero"><div class="crest">'+logo+'</div><div class="fan">'+
     printBadge(1,'reverse')+printBadge(2,'quad')+printBadge(4,'ten')+'</div></div>';
 }
-const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true"><path d="M14 9H106L112 15V167L106 173H14L8 167V15Z" fill="#0c1422" stroke="#e8b746" stroke-width="1.5"/>'+
- '<path d="M12 61L61 12H104L12 104ZM108 121L59 170H16L108 78Z" fill="#1a2a43"/>'+
- '<g transform="translate(16 30) scale(.73)">'+crestArt+'</g>'+
- '<g text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900"><text x="60" y="123" font-size="37" fill="#fff8e8" textLength="88" lengthAdjust="spacingAndGlyphs">UNO</text>'+
- '<text x="60" y="141" font-size="13" fill="#ffd16b" textLength="92" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g>'+
- '<path d="M18 151L38 151 60 158 82 151H102" fill="none" stroke="#e8b746" stroke-width="1.3"/></svg>';
+const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true">'+
+ '<rect x="2" y="2" width="116" height="178" rx="10" fill="#101621" stroke="#8c99a8" stroke-width="1.5"/>'+
+ '<rect x="7" y="7" width="106" height="168" rx="7" fill="#122442" stroke="#547092" stroke-width="1"/>'+
+ '<path d="M8 8H42L8 48Z" fill="#f1243c"/><path d="M112 8H78L112 48Z" fill="#168dfa"/>'+
+ '<path d="M112 174H78L112 134Z" fill="#1ec765"/><path d="M8 174H42L8 134Z" fill="#ffd033"/>'+
+ '<path d="M14 55L60 24 106 55V127L60 158 14 127Z" fill="#0d172a" stroke="#435b7a" stroke-width="1.4"/>'+
+ '<g transform="translate(18 32) scale(.70)">'+crestArt+'</g>'+
+ '<g text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900"><text x="60" y="123" font-size="38" fill="#fff" textLength="90" lengthAdjust="spacingAndGlyphs">UNO</text>'+
+ '<text x="60" y="141" font-size="13" fill="#fff" textLength="94" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g></svg>';
