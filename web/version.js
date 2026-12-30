@@ -1,1 +1,1 @@
-const BUILD = { version:'1.4.1', code:10401 };
+const BUILD = { version:'1.4.2', code:10402 };

@@ -1,0 +1,1 @@
+<resources><style name="GameTheme" parent="android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">#090D22</item><item name="android:colorAccent">#FFD36C</item><item name="android:windowSplashScreenBackground">#090D22</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/launcher_foreground</item></style></resources>

@@ -2,7 +2,7 @@ name: UNO Power House Android
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'android/**', 'tests/**', 'scripts/**', 'VERSION']
+    paths: ['web/**', 'android/**', 'tests/**', 'scripts/**', 'VERSION', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,6 +38,9 @@ jobs:
           name: UI-screens
           path: out/screens/
   apk:
+    outputs:
+      signed: ${{ steps.signer.outputs.signed }}
+      version: ${{ steps.signer.outputs.version }}
     needs: verify
     if: needs.verify.outputs.ready == 'true'
     runs-on: ubuntu-latest
@@ -65,6 +68,26 @@ jobs:
         env:
           ONU_KEY_BASE64: ${{ secrets.ONU_KEY_BASE64 }}
           ONU_KEY_PASSWORD: ${{ secrets.ONU_KEY_PASSWORD }}
+      - name: Validate release signature, package and embedded source
+        id: signer
+        run: |
+          set -euo pipefail
+          version=$(sed -n "s/.*version:'\([0-9.]*\)'.*/\1/p" web/version.js)
+          number=$(sed -n 's/.*code:\([0-9]*\).*/\1/p' web/version.js)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          apk="out/UNOPowerHouse-$version.apk"
+          if [ ! -f "$apk" ]; then
+            apk="out/UNOPowerHouse-$version-test.apk"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Original signing key unavailable. This is a test APK only; no stable release will be published."
+          else
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/signer"
+            grep -Fq 'Signer #1 certificate SHA-256 digest: 13c6e81621045d5f14d2e63a17dbe221dee7c8f9734113df3b5394144258f429' "$RUNNER_TEMP/signer"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
+          grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='$number' versionName='$version'" "$RUNNER_TEMP/manifest"
+          unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
       - uses: actions/upload-artifact@v6
         with:
           name: UNO-Power-House-Android
@@ -84,3 +107,91 @@ jobs:
           path: out/apksigner.jar
           retention-days: 2
           if-no-files-found: error
+  upgrade:
+    needs: apk
+    if: needs.apk.outputs.signed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v5
+        with:
+          name: UNO-Power-House-Android
+          path: out
+      - name: Install over v1.4.1 and verify live room on Android 14
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          img="system-images;android-34;google_apis;x86_64"
+          sdkmanager --install "emulator" "$img" "platforms;android-35" "build-tools;35.0.0" > "$RUNNER_TEMP/sdk-log"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-native"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" native-test
+          dest="$ANDROID_AVD_HOME/uno.avd"
+          echo no | avdmanager create avd -f -n uno -k "$img" -p "$dest" -d pixel_4
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$dest" > "$ANDROID_AVD_HOME/uno.ini"
+          if [ ! -w /dev/kvm ]; then sudo chgrp "$(id -gn)" /dev/kvm; sudo chmod g+rw /dev/kvm; fi
+          emulator -avd uno -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 > native-test/emulator.log 2>&1 &
+          emu=$!
+          trap 'adb logcat -d -v brief > native-test/logcat.txt || true; tail -30 native-test/emulator.log || true; adb emu kill || true' EXIT
+          adb start-server
+          for n in $(seq 1 80); do
+            kill -0 "$emu"
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb shell input keyevent 82
+          adb shell wm size 720x1440
+          adb shell wm density 300
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put secure anr_show_background 0 || true
+          adb shell svc power stayon true
+          adb shell wm dismiss-keyguard || true
+          sleep 8
+          version=$(sed -n "s/.*version:'\([0-9.]*\)'.*/\1/p" web/version.js)
+          adb install -g downloads/UNOPowerHouse-1.4.1.apk
+          adb install -r -g "out/UNOPowerHouse-$version.apk"
+          adb shell dumpsys package com.jabrahundo.onupowerhouse > "$RUNNER_TEMP/installed"
+          grep -F "versionName=$version" "$RUNNER_TEMP/installed"
+          python3 tests/native_android.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Signed-upgrade-test
+          path: native-test/
+          retention-days: 3
+  publish:
+    needs: [apk, upgrade]
+    if: needs.apk.outputs.signed == 'true' && needs.upgrade.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: UNO-Power-House-Android
+          path: out
+      - name: Publish verified stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          apk="UNOPowerHouse-$VERSION.apk"
+          cd out
+          test -f "$apk"
+          sha256sum "$apk" > "UNOPowerHouse-$VERSION.sha256"
+          cp "$apk" "ONUPowerHouse-$VERSION.apk"
+          gh release create "v$VERSION" "$apk" "ONUPowerHouse-$VERSION.apk" "UNOPowerHouse-$VERSION.sha256" --repo "$repo" --target "$GITHUB_SHA" --title "UNO Power House $VERSION" --notes "Original card artwork across all 68 faces; 9 animal avatars; gallery navigation, live secure in-app updates, splash and quiet room notifications. Signed upgrade and native room test passed." --latest
+          gh release view "v$VERSION" --repo "$repo" --json tagName,isDraft,isPrerelease,assets

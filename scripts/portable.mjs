@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 const path=name=>new URL('../web/'+name,import.meta.url);
 const read=name=>readFileSync(path(name),'utf8');
 let css=read('style.css');
-for(const [name,mime] of [['beasts.webp','image/webp'],['gold-logo.webp','image/webp'],['power.woff','font/woff']]){
+for(const [name,mime] of [['beasts.webp','image/webp'],['avatars.webp','image/webp'],['gold-logo.webp','image/webp'],['power.woff','font/woff']]){
   css=css.replaceAll('url('+name+')','url(data:'+mime+';base64,'+readFileSync(path(name)).toString('base64')+')');
 }
 const hashes=[];

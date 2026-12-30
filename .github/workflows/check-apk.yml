@@ -59,8 +59,11 @@ jobs:
           sha256sum -c downloads/UNOPowerHouse-1.4.1.sha256
           "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
           grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10401' versionName='1.4.1'" "$RUNNER_TEMP/manifest"
-          node scripts/portable.mjs
-          unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
+          # The historical release is immutable; compare against current source only at its original version.
+          if grep -Fq "version:'1.4.1'" web/version.js; then
+            node scripts/portable.mjs
+            unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
+          fi
   upgrade:
     if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release signed UNO Power House 1.4.1'
     needs: verify-download

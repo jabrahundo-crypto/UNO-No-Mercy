@@ -18,7 +18,7 @@ public final class RoomVoiceService extends Service {
     private volatile boolean mic;
     @Override public void onCreate(){
         super.onCreate();instance=this;
-        NotificationChannel ch=new NotificationChannel(CHANNEL,"UNO লাইভ রুম",NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel ch=new NotificationChannel(CHANNEL,"UNO লাইভ রুম",NotificationManager.IMPORTANCE_MIN);
         ch.setDescription("লাইভ রুমের মাইক, স্পিকার ও সংযোগের অবস্থা");
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
@@ -62,7 +62,7 @@ public final class RoomVoiceService extends Service {
         Notification.Builder n=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(icon()).setContentTitle("UNO Power House • লাইভ রুম")
             .setContentText(recording?"মাইক চালু • অ্যাপ মিনিমাইজেও কথা বলা যাবে":"মাইক বন্ধ • রুমে সংযুক্ত")
-            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_SERVICE)
+            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).setPriority(Notification.PRIORITY_MIN).setSound(null).setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false);
         if(recording)n.addAction(new Notification.Action.Builder(null,"মাইক বন্ধ",action("mute",22)).build());
         n.addAction(new Notification.Action.Builder(null,"রুম ছাড়ুন",action("leave",23)).build());

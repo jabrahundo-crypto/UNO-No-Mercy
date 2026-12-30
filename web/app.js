@@ -10,6 +10,7 @@ const store=(key,value)=>{try {if(value===null) localStorage.removeItem(key);els
 const load=(key,fallback)=>{try {return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 const opt=Object.assign({name:'Player',avatar:0,sound:true,swaps:true,light:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true,
   wins:0,games:0,score:0,history:[]},load('onu-profile',{}));
+if(!Number.isInteger(opt.avatar)||opt.avatar<0||opt.avatar>=9)opt.avatar=0;
 function save(){store('onu-profile',opt);document.body.classList.toggle('light',opt.light);}
 save();
 let armed=false;
@@ -62,21 +63,51 @@ function home(){
     '</div><nav class="nav"><button data-do="rules">'+icon('book')+'নিয়ম</button><button data-do="powers">'+icon('cards')+'সব কার্ড</button><button data-do="stats">'+icon('cup')+'ফলাফল</button></nav></div></div>';
   if(latest) showUpdate();
 }
+let lastUpdateCheck=0, releaseVersion='', lastChecked='', releaseError=false;
+let downloadState={phase:'idle',done:0,total:0,error:''};
+const releaseBase='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/';
+const androidUpdater=()=>!!window.AndroidUpdate && typeof window.AndroidUpdate.start==='function';
+function updateControls(){
+  const d=downloadState, running=['downloading','verifying'].includes(d.phase);
+  const percent=d.total>0?Math.min(100,Math.floor(d.done*100/d.total)):0;
+  const size=bytes=>Math.max(0,bytes/1048576).toFixed(1)+' MB';
+  let out='<div class="update-block"><div class="between"><span>ইনস্টল করা</span><strong>v'+esc(BUILD.version)+'</strong></div>'+
+    '<div class="between"><span>সর্বশেষ প্রকাশিত</span><strong>'+esc(releaseVersion||'—')+'</strong></div>'+
+    '<p class="update-status" role="status">'+esc(updateNote||'নতুন ভার্সন খুঁজে দেখুন।')+'</p>'+
+    (lastChecked?'<small>শেষ চেক: '+esc(lastChecked)+(releaseError?' · সংযোগ ব্যর্থ':'')+'</small>':'');
+  if(latest){
+    out+='<div class="update-release"><strong>'+esc(latest.version)+'</strong>'+(latest.size>0?'<small>'+size(latest.size)+'</small>':'')+
+      (latest.notes?'<p class="release-notes">'+esc(latest.notes)+'</p>':'')+'</div>';
+    if(running){
+      out+='<div class="between"><strong>'+ (d.phase==='verifying'?'APK যাচাই হচ্ছে…':'ডাউনলোড হচ্ছে · '+(d.total>0?percent+'%':size(d.done)))+'</strong><small>'+size(d.done)+(d.total>0?' / '+size(d.total):'')+'</small></div>'+
+        '<progress aria-label="ডাউনলোড" '+(d.total>0?'value="'+percent+'" max="100"':'')+'></progress><button class="soft" data-do="cancelupdate">বাতিল</button>';
+    }else if(d.phase==='ready'){
+      if(d.error)out+='<p class="update-problem">'+esc(d.error)+'</p>';
+      out+=cta('installupdate','ইনস্টল করুন','check')+'<small>APK যাচাই সফল। Android-এর Install confirmation-এ অনুমতি দিন।</small>';
+    }else{
+      if(d.error)out+='<p class="update-problem">'+esc(d.error)+'</p>';
+      if(androidUpdater())out+=cta('downloadupdate',d.phase==='error'?'আবার ডাউনলোড করুন':'অ্যাপের ভেতর আপডেট নিন','update');
+      else out+='<a class="cta" href="'+esc(latest.url)+'">'+icon('update')+' APK ডাউনলোড · '+esc(latest.version)+'</a>';
+    }
+  }
+  return out+'<button class="soft" data-do="update" '+(checking||running?'disabled':'')+'>'+icon('update')+(checking?' খোঁজা হচ্ছে…':' আপডেট চেক করুন')+'</button></div>';
+}
 function settings(){
   const toggle=(key,label)=>'<div class="between setting">'+label+'<button role="switch" aria-label="'+label+'" aria-checked="'+opt[key]+'" class="switch '+(opt[key]?'on':'')+'" data-do="'+key+'"></button></div>';
   openPanel('settings','সেটিংস','<div class="stack"><div>'+
-    toggle('sound','গেমের সাউন্ড')+toggle('light','কম অ্যানিমেশন')+toggle('auto','খোলার সময় আপডেট দেখুন')+
-    '</div><div class="summary"><div class="between"><strong>UNO Power House</strong><small>v'+BUILD.version+'</small></div>'+
-    '<div class="small" id="note">'+esc(updateNote||'নতুন ভার্সন এলে গেমের ভেতরেই জানাবে।')+'</div>'+
-    (latest?downloadLink():'<button class="soft" data-do="update" '+(checking?'disabled':'')+'>'+icon('update')+' আপডেট চেক করুন</button>')+
-    '</div></div>');
+    toggle('sound','গেমের সাউন্ড')+toggle('light','কম অ্যানিমেশন')+toggle('auto','স্বয়ংক্রিয় আপডেট চেক')+
+    '</div><div class="summary"><div class="between"><strong>UNO Power House</strong><small>Live Update</small></div><div id="update-controls">'+updateControls()+'</div></div>'+
+    (androidUpdater()?'<div class="summary"><strong>লাইভ রুম নোটিফিকেশন</strong><p class="small">ব্যাকগ্রাউন্ড ভয়েস চালু থাকবে। Android-এর বাধ্যতামূলক মাইক নির্দেশক থাকবে; নোটিফিকেশন পছন্দ ফোনে পরিবর্তন করা যায়।</p><button class="soft" data-do="voicenotifications">নোটিফিকেশন সেটিংস</button></div>':'')+'</div>');
 }
-const releaseBase='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/';
-function downloadLink(){return '<a class="cta" href="'+esc(latest.url)+'">'+icon('update')+' আপডেট নিন · '+esc(latest.version)+'</a>';}
+function updateView(){
+  const el=$('#update-controls');if(!el)return;
+  const next=updateControls();
+  if(el.dataset.render!==next){el.innerHTML=next;el.dataset.render=next;}
+}
 function showUpdate(){
-  if(panel || scene!=='home' || reminder===latest.version) return;
+  if(!latest || panel || scene!=='home'||!opt.auto||reminder===latest.version) return;
   reminder=latest.version;
-  openPanel('update','নতুন আপডেট এসেছে','<div class="stack"><p>UNO Power House '+esc(latest.version)+' ডাউনলোড করে ইনস্টল করুন।</p>'+downloadLink()+'<button class="soft" data-do="close">পরে দেখব</button></div>');
+  openPanel('update','নতুন আপডেট এসেছে','<div class="stack"><div id="update-controls">'+updateControls()+'</div><button class="soft" data-do="close">পরে দেখব</button></div>');
 }
 function isNewer(tag){
   if(typeof tag!=='string' || !/^v?\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tag)) return false;
@@ -84,37 +115,68 @@ function isNewer(tag){
   for(let i=0;i<3;i++) if(a[i]!==b[i]) return a[i]>b[i];
   return false;
 }
-async function checkUpdate() {
-  if(checking) return;
-  checking=true;updateNote='খোঁজা হচ্ছে…';
-  if(panel==='settings') settings();
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),9000);
+function syncDownload(){
+  if(!androidUpdater())return;
+  try{
+    const d=JSON.parse(AndroidUpdate.status());if(!d||!['idle','downloading','verifying','ready','error'].includes(d.phase))return;
+    const before=JSON.stringify(downloadState);
+    // A download is tied to one selected release only.
+    if(d.version&&latest&&d.version!==latest.version.replace(/^v/,''))return;
+    downloadState=d;
+    if(JSON.stringify(d)!==before)updateView();
+  }catch{}
+}
+function startUpdate(){
+  if(!latest||!androidUpdater()||checking)return;
+  try{AndroidUpdate.start(latest.version.replace(/^v/,''),latest.url,latest.digest,latest.size);syncDownload();}
+  catch{toast('ডাউনলোড শুরু করা যায়নি।');}
+}
+function installUpdate(){
+  if(online||scene==='arena'||scene==='lobby')return toast('ম্যাচ শেষ করে আপডেট ইনস্টল করুন।');
+  try{AndroidUpdate.install();syncDownload();}catch{toast('অ্যাপ ইনস্টল করা যায়নি।');}
+}
+async function checkUpdate(){
+  if(checking||['downloading','verifying'].includes(downloadState.phase))return;
+  checking=true;lastUpdateCheck=Date.now();updateNote='খোঁজা হচ্ছে…';releaseError=false;updateView();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
     const res=await fetch('https://api.github.com/repos/jabrahundo-crypto/UNO-No-Mercy/releases/latest',{signal:controller.signal,credentials:'omit',cache:'no-store'});
-    if(!res.ok && res.status!==404) throw Error();
+    if(!res.ok&&res.status!==404)throw Error();
     const r=res.ok?await res.json():{};
     const version=String(r.tag_name||'').replace(/^v/,'');
+    const validTag=/^v?\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(r.tag_name||'');
+    releaseVersion=validTag&&!r.draft&&!r.prerelease?'v'+version:'';
     const matches=x=>x.browser_download_url===releaseBase+'download/'+r.tag_name+'/'+x.name;
-    const asset=r.assets?.find(x=>x.name==='UNOPowerHouse-'+version+'.apk' && matches(x)) ||
-      r.assets?.find(x=>x.name==='ONUPowerHouse-'+version+'.apk' && matches(x));
-    if(asset && isNewer(r.tag_name) && !r.draft && !r.prerelease) {
-      latest={version:r.tag_name,url:asset.browser_download_url};
-      updateNote='নতুন ভার্সন ডাউনলোডের জন্য প্রস্তুত।';
-      document.querySelector('[data-do=settings]')?.classList.add('dot');
-      showUpdate();
-    } else {
-      latest=null;
-      document.querySelector('[data-do=settings]')?.classList.remove('dot');
-      updateNote=isNewer(r.tag_name)&&!r.prerelease&&!r.draft ? 'আপডেটের সঙ্গে সঠিক APK মেলেনি। পরে আবার দেখুন।' : 'নতুন আপডেট প্রকাশিত হয়নি।';
+    const asset=Array.isArray(r.assets)&&(
+      r.assets.find(x=>x.name==='UNOPowerHouse-'+version+'.apk'&&matches(x))||
+      r.assets.find(x=>x.name==='ONUPowerHouse-'+version+'.apk'&&matches(x)));
+    if(asset&&isNewer(r.tag_name)&&!r.draft&&!r.prerelease){
+      const digest=String(asset.digest||'').replace(/^sha256:/i,'').toLowerCase();
+      if(androidUpdater()&&(!/^v/.test(r.tag_name)||!/^[0-9a-f]{64}$/.test(digest)||!Number.isSafeInteger(asset.size)||asset.size<=0)){
+        latest=null;updateNote='আপডেটের নিরাপদ যাচাইয়ের তথ্য পাওয়া যায়নি।';
+      }else{
+        if(latest?.version!==r.tag_name)downloadState={phase:'idle',done:0,total:0,error:''};
+        latest={version:r.tag_name,url:asset.browser_download_url,digest,size:Number(asset.size)||0,notes:typeof r.body==='string'?r.body.slice(0,2500):''};
+        updateNote='নতুন স্থিতিশীল ভার্সন প্রস্তুত।';syncDownload();
+      }
+    }else{
+      latest=null;downloadState={phase:'idle',done:0,total:0,error:''};
+      updateNote=isNewer(r.tag_name)&&!r.draft&&!r.prerelease?'সঠিক APK প্রকাশ করা হয়নি। পরে আবার চেষ্টা করুন।':releaseVersion?'আপনার অ্যাপ আপ টু ডেট।':'নতুন আপডেট প্রকাশিত হয়নি।';
     }
-  }catch{updateNote='এখন আপডেট চেক করা যায়নি। আবার চেষ্টা করুন।';}
-  finally{clearTimeout(timer);checking=false;if(panel==='settings') settings();}
+    lastChecked=new Date().toLocaleString('bn-BD',{dateStyle:'short',timeStyle:'short'});
+  }catch{releaseError=true;updateNote='আপডেট চেক ব্যর্থ। ইন্টারনেট দেখে আবার চেষ্টা করুন।';}
+  finally{
+    clearTimeout(timer);checking=false;
+    document.querySelector('[data-do=settings]')?.classList.toggle('dot',!!latest);
+    updateView();showUpdate();
+  }
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncDownload();if(opt.auto&&Date.now()-lastUpdateCheck>60000)checkUpdate();}});
+setInterval(()=>{if(!document.hidden){syncDownload();if(opt.auto&&Date.now()-lastUpdateCheck>120000)checkUpdate();}},1000);
 function profile(){
   openPanel('profile','আপনার প্রোফাইল','<form class="stack" id="profile"><label for="name">খেলায় আপনার নাম</label>'+
     '<input id="name" maxlength="16" value="'+esc(opt.name)+'" autocomplete="off" required>'+
-    '<div class="between">'+clans.slice(0,4).map((n,i)=>'<button type="button" data-avatar="'+i+'" aria-label="'+n+'" class="avatar '+(opt.avatar===i?'picked':'')+'">'+portrait(i)+'</button>').join('')+'</div>'+
+    '<div class="avatar-grid">'+animalNames.map((n,i)=>'<button type="button" data-avatar="'+i+'" aria-pressed="'+(opt.avatar===i)+'" aria-label="'+n+'" class="avatar '+(opt.avatar===i?'picked':'')+'">'+portrait(i)+'<span>'+n+'</span></button>').join('')+'</div>'+
     '<button class="cta">সেভ করুন</button></form>');
   $('#profile').onsubmit=e=>{
     e.preventDefault();
@@ -145,7 +207,7 @@ function rules(){
     '<p>জয়ী পাবেন ৩০ পয়েন্ট ও প্রতিপক্ষের প্রতি কার্ডে ১ পয়েন্ট। বাদ পড়া প্রতিজনের জন্য ২২ পয়েন্ট যোগ হবে।</p>'+
     cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
 }
-let galleryFilter=-1,galleryScroll=0;
+let galleryFilter=-1,galleryScroll=0,galleryOrigin='';
 function galleryCatalog(){
   const table=isTable(),legacy=table&&game?.mode==='table'&&game.deckSize!==Arena.GOLD_TABLE_SIZE;
   const deck=table?Arena.tableDeck(legacy):Arena.deck();
@@ -168,17 +230,17 @@ function powers(filter=-1,scroll=0){
     const cards=items.filter(c=>c.clan===clan);
     if(!cards.length)return '';
     const total=cards.reduce((n,c)=>n+c.copies,0);
-    return '<section class="catalog-group" aria-label="'+esc(labels[clan])+'"><div class="catalog-head"><h3><i class="catalog-dot hue'+clan+'"></i>'+esc(labels[clan])+'</h3><small>'+bn(total)+'টি</small></div>'+
+    return '<section class="catalog-group" aria-label="'+esc(labels[clan])+'"><div class="catalog-head"><h3><i class="catalog-dot hue'+clan+'"></i>'+esc(labels[clan])+'</h3><small>'+total+'টি</small></div>'+
       '<div class="catalog-grid">'+cards.map(c=>{
         const name=table?tableTitle(c):title(c);
         const caption=table&&Arena.isNumber(c)?c.kind:name;
-        return '<button class="catalog-card" data-do="catalogcard'+c.id+'" aria-label="'+esc(labels[clan]+' '+name+', '+bn(c.copies)+'টি; বিস্তারিত দেখুন')+'">'+
+        return '<button class="catalog-card" data-do="catalogcard'+c.id+'" aria-label="'+esc(labels[clan]+' '+name+', '+c.copies+'টি; বিস্তারিত দেখুন')+'">'+
           '<span class="catalog-face '+(table?'paper':'')+'">'+(table?tableFace(c):face(c))+'</span>'+
-          '<span class="catalog-name">'+esc(caption)+'</span><small>×'+bn(c.copies)+'</small></button>';
+          '<span class="catalog-name">'+esc(caption)+'</span><small>×'+c.copies+'</small></button>';
       }).join('')+'</div></section>';
   }).join('');
-  openPanel('powers','সব কার্ড','<div class="catalog"><div class="catalog-overview"><strong>'+bn(deck.length)+'টি কার্ড</strong><span>'+bn(items.length)+'টি আলাদা ডিজাইন</span></div>'+
-    '<div class="catalog-filters" aria-label="কার্ডের রং">'+tabs+'</div>'+groups+'</div>');
+  openPanel('powers','সব কার্ড','<div class="catalog"><div class="catalog-overview"><strong>'+deck.length+'টি কার্ড</strong><span>'+items.length+'টি আলাদা ডিজাইন</span></div>'+
+    '<small class="catalog-balance">'+(table?'নিজস্ব টেবিল ডেক · খেলায় ব্যবহৃত সঠিক সংখ্যা':'পাওয়ার ম্যাচ ডেক')+'</small><div class="catalog-filters" aria-label="কার্ডের রং">'+tabs+'</div>'+groups+'</div>');
   sheet.scrollTop=scroll;
 }
 function catalogDetail(id){
@@ -188,7 +250,7 @@ function catalogDetail(id){
   const name=table?tableTitle(c):title(c);
   openPanel('catalogdetail',name,'<div class="stack card-detail">'+
     '<div class="detail-face '+(table?'paper':'')+'">'+(table?tableFace(c):face(c))+'</div>'+
-    '<div class="detail-meta"><span><i class="catalog-dot hue'+c.clan+'"></i>'+esc(labels[c.clan])+'</span><strong>ডেকে '+bn(c.copies)+'টি</strong></div>'+
+    '<div class="detail-meta"><span><i class="catalog-dot hue'+c.clan+'"></i>'+esc(labels[c.clan])+'</span><strong>ডেকে '+c.copies+'টি</strong></div>'+
     '<p>'+esc(table?tableHint(c):info(c))+'</p>'+
     '<button class="soft" data-do="catalogback">'+icon('back')+' সব কার্ডে ফিরুন</button></div>');
 }
@@ -205,7 +267,7 @@ function beginOffline(restore=false) {
   hide();epoch++;final=false;
   seat=0;game=restore?resume:Arena.startTable(count);if(!restore)game.swaps=opt.swaps;
   count=game.players.length;
-  people=game.players.map((p,i)=>i?{name:['','Nova','Blaze','Echo','Vega','Orion'][i],avatar:(i+opt.avatar)%4,bot:true}:{name:opt.name,avatar:opt.avatar});
+  people=game.players.map((p,i)=>{const a=(i+opt.avatar)%animalNames.length;return i?{name:animalNames[a],avatar:a,bot:true}:{name:opt.name,avatar:opt.avatar};});
   mount();
   refresh();
 }
@@ -626,6 +688,7 @@ window.goBack=()=>{
   if(online?.departing)return true;
   if(panel==='won') home();
   else if(panel==='catalogdetail')powers(galleryFilter,galleryScroll);
+  else if(panel==='powers'&&galleryOrigin==='rules'){galleryOrigin='';rules();}
   else if(panel){hide();schedule();}
   else if(scene==='arena')leave();
   else if(scene==='lobby'){const r=online;if(r)r.depart().finally(()=>{if(online===r)home();});else home();}
@@ -635,14 +698,14 @@ window.goBack=()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack();});
 document.addEventListener('click',async e=>{
   const avatar=e.target.closest('[data-avatar]');
-  if(avatar){$('.picked')?.classList.remove('picked');avatar.classList.add('picked');return;}
-  if(e.target===shade && panel!=='won'){hide();schedule();return;}
+  if(avatar){all('[data-avatar]').forEach(a=>{a.classList.toggle('picked',a===avatar);a.setAttribute('aria-pressed',String(a===avatar));});return;}
+  if(e.target===shade && panel!=='won'){goBack();return;}
   const b=e.target.closest('[data-do]');
   if(!b || b.disabled)return;
   const k=b.dataset.do;
   unlock();
   if(k!=='sound')fx();
-  if(k==='close'){hide();schedule();}
+  if(k==='close'){goBack();}
   else if(k==='exit'){
     const r=online;
     hide();if(r)await r.depart();
@@ -650,8 +713,12 @@ document.addEventListener('click',async e=>{
   }
   else if(k==='home')home();
   else if(k==='profile')profile();
-  else if(k==='settings')settings();
+  else if(k==='settings'){settings();if(!checking&&Date.now()-lastUpdateCheck>30000)checkUpdate();}
   else if(k==='update')checkUpdate();
+  else if(k==='downloadupdate')startUpdate();
+  else if(k==='installupdate')installUpdate();
+  else if(k==='cancelupdate'){window.AndroidUpdate?.cancel();syncDownload();}
+  else if(k==='voicenotifications'){try{window.AndroidUpdate?.voiceNotifications();}catch{toast('ফোনের সেটিংস থেকে নোটিফিকেশন পরিবর্তন করুন।');}}
   else if(['sound','light','auto'].includes(k)){
     opt[k]=!opt[k];save();
     if(panel==='settings')settings();else home();
@@ -659,7 +726,7 @@ document.addEventListener('click',async e=>{
   }
   else if(k==='rules')rules();
   else if(k==='stats')stats();
-  else if(k==='powers')powers();
+  else if(k==='powers'){galleryOrigin=panel==='rules'?'rules':'';powers();}
   else if(k==='catalogback')powers(galleryFilter,galleryScroll);
   else if(k.startsWith('catalogcard'))catalogDetail(+k.slice(11));
   else if(k.startsWith('catalog'))powers(+k.slice(7));

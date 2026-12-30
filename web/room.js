@@ -16,7 +16,7 @@
   const code = n => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
   const clampText = (s,n) => typeof s === 'string' ? [...s.replace(/[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/g,'').trim()].slice(0,n).join('') : '';
   function member(p={}) {
-    return {name:clampText(p.name,16)||'Player',avatar:[0,1,2,3].includes(p.avatar)?p.avatar:0,
+    return {name:clampText(p.name,16)||'Player',avatar:Number.isInteger(p.avatar)&&p.avatar>=0&&p.avatar<9?p.avatar:0,
             bot:false,locked:false,mic:false};
   }
   const routes = (seat,lead) => [lead,...[0,1,2,3].filter(k=>k!==lead && k!==seat)];

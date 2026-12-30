@@ -32,15 +32,18 @@ async def test():
         assert await p.locator('.home .logo').get_attribute('aria-label')=='UNO Power House'
         await click(p,'profile')
         await p.locator('#name').fill('রানা')
-        await p.locator('[data-avatar="2"]').click()
+        assert await p.locator('.avatar-grid .avatar').count()==9
+        assert await p.locator('.avatar-grid .avatar').all_inner_texts()==['Tiger','Shark','Dragon','Wolf','Lion','Eagle','Panther','Gorilla','Cobra']
+        await p.locator('[data-avatar="8"]').click()
+        await p.screenshot(path='out/screens/animals.png',animations='disabled')
         await p.locator('form .cta').click()
         await p.reload()
         assert await p.locator('.profile strong').inner_text()=='রানা'
         await click(p,'powers')
         assert await p.locator('.catalog .printed').count()==68
         assert await p.locator('.catalog .wild-print').count()==4
-        assert '১৬৮' in await p.locator('.catalog-overview').inner_text()
-        assert '৬৮' in await p.locator('.catalog-overview').inner_text()
+        assert '168' in await p.locator('.catalog-overview').inner_text()
+        assert '68' in await p.locator('.catalog-overview').inner_text()
         assert await p.locator('.catalog-group').count()==5
         await click(p,'catalog2')
         assert await p.locator('.catalog .printed').count()==16
@@ -49,16 +52,20 @@ async def test():
         await p.locator('.catalog-card').first.click()
         assert await p.locator('.detail-face .printed').count()==1
         await p.screenshot(path='out/screens/card-detail.png',animations='disabled')
-        await click(p,'catalogback')
+        await click(p,'close')
         assert await p.locator('.catalog .printed').count()==16
         await click(p,'catalog4')
         assert await p.locator('.catalog .wild-print').count()==4
+        assert await p.locator('.catalog-card small').all_inner_texts()==['×4']*4
         await p.screenshot(path='out/screens/wild-cards.png',animations='disabled')
+        await p.locator('.catalog-card').last.click()
+        await p.evaluate('goBack()')
+        assert await p.locator('.catalog .wild-print').count()==4
         await click(p,'catalog-1')
         assert await p.locator('.catalog .printed').count()==68
         print('PASS complete deck collection, color filters, per-card details and wild art')
         await click(p,'close')
-        for w,h in [(320,568),(360,640),(390,844),(412,915),(844,390),(640,360),(568,320)]:
+        for w,h in [(320,568),(360,640),(390,844),(393,852),(412,915),(432,960),(844,390),(640,360),(568,320)]:
             await p.set_viewport_size({'width':w,'height':h})
             await check(p,['.head','.menu button','.nav','.crest','.fan .sample:nth-child(3)'])
             if w==390: await p.screenshot(path='out/screens/home.png')
@@ -97,7 +104,7 @@ async def test():
                 print('PASS seven target, wild color, call button, late call and roulette prompt')
             await click(p,'leave')
             await click(p,'home')
-        print('PASS seven portrait and landscape sizes and profile persistence')
+        print('PASS nine portrait and landscape sizes and profile persistence')
         await p.set_viewport_size({'width':390,'height':844})
         await click(p,'offline')
         await click(p,'resume')
@@ -197,6 +204,32 @@ async def test():
         await q.locator('#sheet a').wait_for()
         assert await q.locator('#sheet a').get_attribute('href')==fallback_url
         print('PASS mocked release checks with both corrected and compatibility APK names')
+        await q.unroute('https://api.github.com/**')
+        await q.add_init_script("""window.mockDownload={phase:'idle',done:0,total:0,error:''};
+        window.AndroidUpdate={status:()=>JSON.stringify(mockDownload),start:(version,url,sha,size)=>{
+          window.startArgs=[version,url,sha,size]; mockDownload={phase:'downloading',done:size/2,total:size,version,error:''};
+        },cancel:()=>{mockDownload.phase='idle';},install:()=>{window.installCalled=true;},voiceNotifications:()=>{}};""")
+        await q.route('https://api.github.com/**',lambda r:r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'}))
+        await q.reload()
+        await q.wait_for_function("()=>!checking")
+        assert await q.evaluate("!latest")
+        await q.unroute('https://api.github.com/**')
+        signed={**data,'body':'New card art and in-app updater','assets':[dict(name='UNOPowerHouse-1.5.0.apk',browser_download_url=url,digest='sha256:'+'a'*64,size=2048000)]}
+        await q.route('https://api.github.com/**',lambda r:r.fulfill(json=signed,headers={'Access-Control-Allow-Origin':'*'}))
+        await q.evaluate('checkUpdate()')
+        await q.locator('[data-do=downloadupdate]').wait_for()
+        assert await q.locator('#sheet a').count()==0
+        await click(q,'downloadupdate')
+        await q.locator('progress[value="50"]').wait_for()
+        assert await q.evaluate("startArgs[2]==='a'.repeat(64) && startArgs[3]===2048000")
+        await q.screenshot(path='out/screens/update-progress.png',animations='disabled')
+        await click(q,'cancelupdate')
+        await q.locator('[data-do=downloadupdate]').wait_for()
+        await click(q,'downloadupdate')
+        await q.evaluate("mockDownload.phase='ready';mockDownload.done=mockDownload.total;syncDownload()")
+        await click(q,'installupdate')
+        assert await q.evaluate('window.installCalled===true')
+        print('PASS native updater requires digest, reports progress, cancels and requests installation')
         await browser.close()
     await runner.cleanup()
     assert not issues,issues

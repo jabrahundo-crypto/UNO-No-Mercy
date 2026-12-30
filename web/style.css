@@ -455,3 +455,29 @@ input{background:#0c131e;border-color:#435264}
 .card-detail .soft{width:100%}
 @media(min-width:500px){.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.catalog-filters{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:340px){.catalog-grid{gap:7px 5px}.catalog-card{padding:5px 3px}.catalog-overview{padding:9px}.catalog-face{max-width:90px}.catalog-name{font-size:11px}}
+
+/* Original illustrated animal identities. Each portrait is a single tile. */
+.portrait{background-image:url(avatars.webp);background-size:300% 300%;background-position:var(--avatar-pos,0% 0%);background-color:#091b2a}
+.animal-0{--avatar-pos:0% 0%;--t:#ffbc52}
+.animal-1{--avatar-pos:50% 0%;--t:#7ce0ff}
+.animal-2{--avatar-pos:100% 0%;--t:#ff786b}
+.animal-3{--avatar-pos:0% 50%;--t:#adbcff}
+.animal-4{--avatar-pos:50% 50%;--t:#ffda74}
+.animal-5{--avatar-pos:100% 50%;--t:#82c5ff}
+.animal-6{--avatar-pos:0% 100%;--t:#c5a7ff}
+.animal-7{--avatar-pos:50% 100%;--t:#ceac90}
+.animal-8{--avatar-pos:100% 100%;--t:#66e6ad}
+.avatar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.avatar{min-width:0;border-radius:13px;background:#101b28;border:1px solid #3d5066;padding:10px 3px 8px;display:grid;justify-items:center;align-items:center;gap:9px}
+.avatar .portrait{height:clamp(38px,14vw,62px);width:clamp(38px,14vw,62px)}
+.avatar span:not(.portrait){font-size:12px;font-weight:800;line-height:1.25;color:#e5eefb}
+.avatar.picked{background:#22364a;border-color:#ffd768;box-shadow:0 0 0 1px #ffd768}
+.avatar:focus-visible{outline:2px solid #a9dcff;outline-offset:2px}
+.catalog-balance{font-size:11px;color:#b8c8da;text-align:center}
+.update-block{display:grid;gap:10px;padding-top:11px}
+.update-block>.between{font-size:13px;gap:8px}
+.update-block .update-status{margin:0;color:#d9e8f8;font-size:13px;line-height:1.5}
+.update-release{display:grid;grid-template-columns:1fr auto;gap:6px;background:#0d1724;border:1px solid #334b63;border-radius:10px;padding:12px}
+.update-release .release-notes{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;max-height:130px;overflow:auto;font-size:12px;color:#cbd6e6;line-height:1.5}
+.update-block progress{width:100%;height:12px;accent-color:#87e6b8}
+.update-problem{color:#ffac9d;line-height:1.5;font-size:13px;overflow-wrap:anywhere}

@@ -56,7 +56,8 @@ jobs:
           adb shell svc power stayon true
           adb shell wm dismiss-keyguard || true
           sleep 8
-          adb install -g out/UNOPowerHouse-1.4.1-test.apk
+          version=$(sed -n "s/.*version:'\([0-9.]*\)'.*/\1/p" web/version.js)
+          adb install -g "out/UNOPowerHouse-$version-test.apk"
           python3 tests/native_android.py
       - uses: actions/upload-artifact@v6
         if: always()

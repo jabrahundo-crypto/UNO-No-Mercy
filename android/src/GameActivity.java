@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.*;
-import android.widget.Toast;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -29,8 +28,9 @@ public final class GameActivity extends Activity {
     private static final String RELEASES = "https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/";
     private WebView game;
     private RoomBridge roomBridge;
+    private UpdateBridge updateBridge;
     private PermissionRequest asking;
-    private boolean visible;
+    private volatile boolean visible;
     private LinearLayout cover;
     private boolean ready;
     private int dp(int n) {return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -42,17 +42,22 @@ public final class GameActivity extends Activity {
         cover.setGravity(Gravity.CENTER);
         cover.setClickable(true);
         cover.setBackgroundColor(0xff090d22);
+        cover.setPadding(dp(20), dp(20), dp(20), dp(20));
         ImageView icon=new ImageView(this);
-        icon.setImageResource(getApplicationInfo().icon);
+        icon.setImageResource(getResources().getIdentifier("mark","drawable",getPackageName()));
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         cover.addView(icon,dp(96),dp(96));
         TextView title=new TextView(this);
         title.setText("UNO POWER HOUSE");
         title.setTextSize(22);
+        title.setGravity(Gravity.CENTER);
+        title.setMaxLines(2);
+        title.setAutoSizeTextTypeUniformWithConfiguration(14,26,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         title.setLetterSpacing(.055f);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD,android.graphics.Typeface.BOLD_ITALIC);
         title.setTextColor(0xffffd439);
         title.setPadding(0,dp(7),0,dp(14));
-        cover.addView(title);
+        cover.addView(title,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(70)));
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
         bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff8f81ff));
@@ -92,6 +97,8 @@ public final class GameActivity extends Activity {
         s.setJavaScriptEnabled(true);
         roomBridge=new RoomBridge(this);
         game.addJavascriptInterface(roomBridge,"AndroidRoom");
+        updateBridge=new UpdateBridge(this);
+        game.addJavascriptInterface(updateBridge,"AndroidUpdate");
         s.setDomStorageEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -119,13 +126,6 @@ public final class GameActivity extends Activity {
                 return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
-                if (r.isForMainFrame() && r.hasGesture() && r.getUrl().toString().startsWith(RELEASES)) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));
-                    } catch (android.content.ActivityNotFoundException e) {
-                        Toast.makeText(GameActivity.this,"Please install a browser.",Toast.LENGTH_LONG).show();
-                    }
-                }
                 return true;
             }
         });
@@ -187,12 +187,10 @@ public final class GameActivity extends Activity {
     void requestRoomMicrophone(){
         if(!roomVisible()){roomBridge.permissionResult(false);return;}
         boolean record=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;
-        boolean notice=Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;
-        if(record&&notice){roomBridge.permissionResult(true);return;}
-        java.util.ArrayList<String> need=new java.util.ArrayList<>();
-        if(!record)need.add(Manifest.permission.RECORD_AUDIO);
-        if(!notice)need.add(Manifest.permission.POST_NOTIFICATIONS);
-        requestPermissions(need.toArray(new String[0]),13);
+        // Notification permission is not required to run a foreground service on Android 13+.
+        // Do not prompt for notifications when the user only wants the microphone.
+        if(record){roomBridge.permissionResult(true);return;}
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},13);
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
@@ -233,6 +231,8 @@ public final class GameActivity extends Activity {
     @Override protected void onDestroy() {
         if(asking!=null) asking.deny();
         if(roomBridge!=null)roomBridge.dispose();
+        if(updateBridge!=null)updateBridge.dispose();
+        game.removeJavascriptInterface("AndroidUpdate");
         game.removeJavascriptInterface("AndroidRoom");
         game.destroy();
         super.onDestroy();

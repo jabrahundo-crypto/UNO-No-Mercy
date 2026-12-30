@@ -30,6 +30,7 @@ function icon(k,cls='') {
   return '<svg class="ico '+cls+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 }
 const clans=['Tiger','Shark','Dragon','Wolf','Wild'];
+const animalNames=['Tiger','Shark','Dragon','Wolf','Lion','Eagle','Panther','Gorilla','Cobra'];
 const names={spark:'Spark', surge:'Surge', fang:'Fang', blast:'Blast', nova:'Supernova', mirror:'Mirror',
   sweep:'Sweep', flip:'Reverse', freeze:'Freeze',shift:'Shift'};
 const details={
@@ -40,7 +41,7 @@ const details={
 };
 const title=c=>names[c.kind] || clans[c.clan]+' '+c.kind;
 const info=c=>details[c.kind] || (Arena.power(c)?'আক্রমণে আরও '+bn(Arena.power(c))+' কার্ড যোগ করে।':'একই দল বা নম্বরে খেলুন। চার্জ ১ বাড়ে।');
-function portrait(i){return '<i class="portrait c'+i+'"></i>';}
+function portrait(i){const n=Number.isInteger(i)&&i>=0&&i<animalNames.length?i:0;return '<i class="portrait c'+(n%4)+' animal-'+n+'" role="img" aria-label="'+animalNames[n]+'"></i>';}
 function face(c) {
   const hit=Arena.power(c);
   const num=Arena.isNumber(c);
@@ -110,7 +111,7 @@ function symbolArt(k) {
 }
 const faces=new Map();
 // Original bright print: clean, saturated fields, a stepped central panel,
-// mirrored rank marks and a thin neutral edge. No metallic trim or oval art.
+// readable rank marks and a thin neutral edge. No metallic trim or oval art.
 const vivid=[
   ['#ffc400','#e6a500','#ffdf43','#9c6500'],
   ['#087eea','#035acc','#38b5ff','#033e96'],
@@ -131,6 +132,8 @@ function printSymbol(k){
   if(k==='discard')return cleanDiscard;
   return symbolArt(k);
 }
+// Each class has a distinct high-contrast crest. Card outlines and rank marks
+// are original; corner ranks stay upright so 6 and 9 cannot be read backwards.
 function tableFace(c){
   const k=c.kind,key=c.clan+'-'+k;
   if(faces.has(key))return faces.get(key);
@@ -138,36 +141,47 @@ function tableFace(c){
   const [base,shade,light,deep]=vivid[c.clan];
   const titles={double:'DRAW 2',quad:'DRAW 4',six:'WILD DRAW 6',ten:'WILD DRAW 10',
     turnFour:'REVERSE +4',skip:'SKIP',reverse:'REVERSE',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'COLOR ROULETTE'};
-  const symbol=printSymbol(k),mark=num?k:hit?'+'+hit:'';
-  const frame='<rect x="1" y="1" width="118" height="180" rx="11" fill="#101621" stroke="#687581" stroke-width="1"/>'+
-    '<rect x="5" y="5" width="110" height="172" rx="8" fill="'+base+'"/>'+
-    '<rect x="6.5" y="6.5" width="107" height="169" rx="7" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/>';
-  const colorField='<path d="M10 12H110V37L80 37 36 78H10Z" fill="'+shade+'"/>'+
-    '<path d="M110 170H10V145H40L84 104H110Z" fill="'+shade+'"/>'+
-    '<path d="M10 60L34 37H77L40 71H10ZM110 122L86 145H43L80 111H110Z" fill="'+light+'" opacity=".8"/>'+
-    '<path d="M16 54Q16 49 22 49H83L105 71V122Q105 128 99 128H37L16 106Z" fill="'+light+'"/>'+
-    '<path d="M18 58H81L103 78V119L77 103H18Z" fill="'+base+'" opacity=".48"/>'+
-    '<path d="M18 54H82L103 74V124H38L18 104Z" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="1.3"/>';
-  // Wilds have four distinct colour blocks along the sides, not the logo of another deck.
-  const wildField='<path d="M10 12H34V48L10 69Z" fill="'+printColors[2]+'"/>'+
-    '<path d="M86 12H110V69L86 47Z" fill="'+printColors[1]+'"/>'+
-    '<path d="M110 170H86V134L110 113Z" fill="'+printColors[3]+'"/>'+
-    '<path d="M34 170H10V113L34 135Z" fill="'+printColors[0]+'"/>'+
-    '<path d="M16 55L42 35H78L104 55V127L78 147H42L16 127Z" fill="#172330" stroke="#40536a" stroke-width="1.4"/>'+
-    '<path d="M20 60L44 40H76L100 60V122L76 142H44L20 122Z" fill="#202e3d"/>';
-  const corner=mark?'<text x="27" y="36" font-size="'+(hit===10?24:32)+'" text-anchor="middle">'+mark+'</text>':stamp(symbol,27,28,k==='roulette'?.31:.32);
-  const center=num?'<text x="60" y="124" font-size="98" text-anchor="middle">'+mark+'</text>':
-    hit?'<text x="60" y="'+(k==='turnFour'?'104':hit===10?'117':'122')+'" font-size="'+(hit===10?68:hit===2?90:85)+'" text-anchor="middle">'+mark+'</text>'+
-      (k==='turnFour'?stamp(cleanReverse,60,116,.39):''):
-      stamp(symbol,60,89,k==='roulette'?1.0:1.0);
-  const unders=num&&['6','9'].includes(k)?'<path d="M43 131H77" stroke="#111923" stroke-width="5.2" stroke-linecap="round"/><path d="M43 131H77" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>':'';
-  const label=num?(k==='0'?'PASS':k==='7'?'SWAP':''):titles[k];
-  const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'" aria-hidden="true"><svg viewBox="0 0 120 182">'+
-    frame+(wild?wildField:colorField)+
-    '<g stroke="#111923" stroke-width="3.2" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill" class="card-marks">'+
-    center+'<g stroke-width="1.7">'+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g></g>'+unders+
-    (label?'<rect x="20" y="141" width="80" height="11" rx="5" fill="#131a25" opacity=".88"/><text x="60" y="149" fill="white" text-anchor="middle" font-size="'+(label.length>10?7:9)+'" font-weight="800" letter-spacing=".2">'+label+'</text>':'')+
-    '</svg></span>';
+  const accents={turnFour:'#b891ff',six:'#61d7ff',ten:'#ffba54',roulette:'#74e4a3'};
+  const accent=wild?accents[k]||'#ffe4a4':light;
+  const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':''):titles[k];
+  const mark=num?k:hit?'+'+hit:'';
+  const symbol=printSymbol(k);
+  const smallRank=mark?'<text x="0" y="7" font-size="'+(mark.length>2?22:25)+'" text-anchor="middle">'+mark+'</text>':stamp(symbol,0,0,.27);
+  const colorGlyph=[
+    '<circle r="4.8"/>','<path d="M0-6L6 0 0 6-6 0Z"/>','<path d="M-5-5H5V5H-5Z"/>','<path d="M0-6L6 5H-6Z"/>'
+  ];
+  const frame='<rect x="1" y="1" width="118" height="180" rx="10" fill="#101620"/>'+
+    '<rect x="4" y="4" width="112" height="174" rx="8" fill="'+(wild?'#111a27':base)+'"/>';
+  const coloredArt='<path d="M4 18Q4 4 16 4H104Q116 4 116 16V50L83 50 37 95H4Z" fill="'+shade+'"/>'+
+    '<path d="M4 100L53 51 116 51V71L69 118H4Z" fill="'+light+'" opacity=".8"/>'+
+    '<path d="M116 105V166Q116 178 104 178H16Q4 178 4 166V150L45 150 88 105Z" fill="'+deep+'" opacity=".8"/>'+
+    '<path d="M16 53L60 39 104 53V124L60 138 16 124Z" fill="'+deep+'" stroke="'+light+'" stroke-width="1.6"/>'+
+    '<path d="M20 58L60 45 100 58V120L60 132 20 120Z" fill="'+shade+'"/>'+
+    '<path d="M20 58L60 45 100 58 60 72Z" fill="'+base+'" opacity=".8"/>';
+  const wildArt='<path d="M4 16Q4 4 16 4H54L32 29 4 46Z" fill="#ef4557"/>'+
+    '<path d="M66 4H104Q116 4 116 16V46L88 29Z" fill="#329af5"/>'+
+    '<path d="M116 136V166Q116 178 104 178H68L88 153Z" fill="#45d785"/>'+
+    '<path d="M4 136L32 153 52 178H16Q4 178 4 166Z" fill="#ffd253"/>'+
+    '<path d="M7 48L60 20 113 48V134L60 162 7 134Z" fill="#172536" stroke="'+accent+'" stroke-opacity=".7" stroke-width="1.2"/>'+
+    '<path d="M16 57L60 35 104 57V125L60 147 16 125Z" fill="#0b1322" stroke="'+accent+'" stroke-opacity=".36" stroke-width="2"/>'+
+    (k==='ten'?'<path d="M69 37L30 100H57L48 146 94 73H66Z" fill="'+accent+'" opacity=".18"/>':
+     k==='six'?'<g stroke="'+accent+'" stroke-width="2" opacity=".23" fill="none"><circle cx="60" cy="88" r="45"/><circle cx="60" cy="88" r="37"/><path d="M60 43V133M15 88H105"/></g>':
+     k==='turnFour'?'<g transform="translate(60 90) scale(1.35)" fill="'+accent+'" opacity=".18">'+cleanReverse+'</g>':
+     '<g transform="translate(60 90) scale(1.44)" stroke="'+accent+'" fill="none" opacity=".25"><circle r="32"/><circle r="27"/><path d="M-36 0H36M0-36V36"/></g>');
+  const mainMark='<text x="60" y="'+(k==='turnFour'?'99':'115')+'" font-size="'+(num?91:hit===10?66:77)+'" text-anchor="middle">'+mark+'</text>';
+  const center=mark?mainMark+(k==='turnFour'?stamp(cleanReverse,60,115,.39):'')+
+      (num&&['6','9'].includes(k)?'<path d="M44 122H76" stroke="#fff" stroke-width="3.4" fill="none"/>':''):
+      stamp(symbol,60,90,k==='roulette'?1.03:.88);
+  const upper=wild?'<circle cx="94" cy="20" r="8" fill="#101620" stroke="'+accent+'" stroke-width="1.4"/>'+
+    '<g transform="translate(94 20)" fill="'+accent+'"><path d="M0-5L5 0 0 5-5 0Z"/></g>':
+    '<g transform="translate(96 20)" fill="#fff" stroke="#12202c" stroke-width="1">'+colorGlyph[c.clan]+'</g>';
+  const bottomLabel=label?'<rect x="17" y="142" width="86" height="14" rx="4" fill="#101620"/>'+
+    '<text x="60" y="152" fill="#fff" text-anchor="middle" font-size="'+(label.length>11?8.2:10)+'" font-weight="900" letter-spacing=".12">'+label+'</text>':'';
+  const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'"><svg viewBox="0 0 120 182" aria-hidden="true">'+frame+
+    (wild?wildArt:coloredArt)+upper+
+    '<g stroke="#09101a" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="#fff" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill" class="card-marks">'+
+    center+'<g stroke-width="1.8">'+stamp(smallRank,23,24)+stamp(smallRank,95,165,.85)+'</g></g>'+
+    bottomLabel+'</svg></span>';
   faces.set(key,svg);return svg;
 }
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
