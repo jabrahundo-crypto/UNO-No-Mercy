@@ -72,9 +72,17 @@ jobs:
             node scripts/portable.mjs
             unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
           fi
+          apk=downloads/UNOPowerHouse-1.4.3.apk
+          sha256sum -c downloads/UNOPowerHouse-1.4.3.sha256
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest"
+          grep -F "package: name='com.jabrahundo.onupowerhouse' versionCode='10403' versionName='1.4.3'" "$RUNNER_TEMP/manifest"
+          if grep -Fq "version:'1.4.3'" web/version.js; then
+            node scripts/portable.mjs
+            unzip -p "$apk" assets/index.html | cmp - out/ONUPowerHouse.html
+          fi
   upgrade:
     needs: verify-download
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release signed UNO Power House 1.4.2')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release signed UNO Power House 1.4.3')
     runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:
@@ -84,7 +92,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Install over v1.4.1 and verify live room on Android 14
+      - name: Install over v1.4.2 and verify live room on Android 14
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -119,7 +127,7 @@ jobs:
           adb shell wm dismiss-keyguard || true
           sleep 8
           version=$(sed -n "s/.*version:'\([0-9.]*\)'.*/\1/p" web/version.js)
-          adb install -g downloads/UNOPowerHouse-1.4.1.apk
+          adb install -g downloads/UNOPowerHouse-1.4.2.apk
           adb install -r -g "downloads/UNOPowerHouse-$version.apk"
           adb shell dumpsys package com.jabrahundo.onupowerhouse > "$RUNNER_TEMP/installed"
           grep -F "versionName=$version" "$RUNNER_TEMP/installed"
@@ -131,7 +139,7 @@ jobs:
           path: native-test/
           retention-days: 3
   release:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'Release signed UNO Power House 1.4.2'
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Release signed UNO Power House 1.4.3'
     needs: [verify-download, upgrade]
     runs-on: ubuntu-latest
     permissions:
@@ -147,10 +155,10 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           mkdir -p "$RUNNER_TEMP/compat"
-          cp downloads/UNOPowerHouse-1.4.2.apk "$RUNNER_TEMP/compat/ONUPowerHouse-1.4.2.apk"
-          gh release create v1.4.2 downloads/UNOPowerHouse-1.4.2.apk downloads/UNOPowerHouse-1.4.2.sha256 "$RUNNER_TEMP/compat/ONUPowerHouse-1.4.2.apk" --target "$GITHUB_SHA" --title "UNO Power House 1.4.2 • Enhanced Cards" --notes "Original card artwork across all 68 faces; nine fantasy animal avatars; full gallery; secure in-app updates; quiet room notifications and background voice. Same original signing identity; verified signed upgrade from v1.4.1 and native room/voice test." --latest
+          cp downloads/UNOPowerHouse-1.4.3.apk "$RUNNER_TEMP/compat/ONUPowerHouse-1.4.3.apk"
+          gh release create v1.4.3 downloads/UNOPowerHouse-1.4.3.apk downloads/UNOPowerHouse-1.4.3.sha256 "$RUNNER_TEMP/compat/ONUPowerHouse-1.4.3.apk" --target "$GITHUB_SHA" --title "UNO Power House 1.4.3 • Bright Print" --notes "Original full-colour card artwork across all 68 faces, with larger white ranks, clear action graphics and a matching Power House deck back. Existing rules, all-card gallery, offline saves, online friend rooms and background voice unchanged. Same original signing identity; verified signed upgrade from v1.4.2 and native room/voice test." --latest
           gh release view --json tagName,isDraft,isPrerelease,assets > "$RUNNER_TEMP/published.json"
-          node -e 'const r=require(process.argv[1]);if(r.tagName!=="v1.4.2"||r.isDraft||r.isPrerelease||!r.assets.some(a=>a.name==="UNOPowerHouse-1.4.2.apk")||!r.assets.some(a=>a.name==="ONUPowerHouse-1.4.2.apk"))process.exit(1);console.log("Verified latest release:",r.tagName,r.assets.map(a=>a.name))' "$RUNNER_TEMP/published.json"
+          node -e 'const r=require(process.argv[1]);if(r.tagName!=="v1.4.3"||r.isDraft||r.isPrerelease||!r.assets.some(a=>a.name==="UNOPowerHouse-1.4.3.apk")||!r.assets.some(a=>a.name==="ONUPowerHouse-1.4.3.apk"))process.exit(1);console.log("Verified latest release:",r.tagName,r.assets.map(a=>a.name))' "$RUNNER_TEMP/published.json"
           mkdir -p "$RUNNER_TEMP/published"
-          gh release download v1.4.2 --pattern 'UNOPowerHouse-1.4.2.apk' --dir "$RUNNER_TEMP/published"
-          cmp downloads/UNOPowerHouse-1.4.2.apk "$RUNNER_TEMP/published/UNOPowerHouse-1.4.2.apk"
+          gh release download v1.4.3 --pattern 'UNOPowerHouse-1.4.3.apk' --dir "$RUNNER_TEMP/published"
+          cmp downloads/UNOPowerHouse-1.4.3.apk "$RUNNER_TEMP/published/UNOPowerHouse-1.4.3.apk"
