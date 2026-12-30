@@ -78,7 +78,9 @@
       last.n++;p.hand.push(c);
       if(p.hand.length>=TABLE_LIMIT) {
         p.out=true;last.out=true;
-        s.draw=shuffle(s.draw.concat(p.hand),random);p.hand=[];
+        // Reserve the eliminated hand under the discard pile. These cards
+        // re-enter only on the next reshuffle, never the current draw.
+        s.pile.unshift(...p.hand);p.hand=[];
       }
       return c;
     }
@@ -100,7 +102,7 @@
     } else if(a.type==='play') {
       const at=p.hand.findIndex(c=>c.id===a.id), c=p.hand[at];
       if(!legal(s,c) || a.boost || (c.clan===4 && c.kind!=='roulette' && !color(a.clan))) return false;
-      const swap=c.kind==='7' && p.hand.length>1;
+      const swap=s.swaps!==false && c.kind==='7' && p.hand.length>1;
       if(swap && (!Number.isInteger(a.target) || a.target===i || !s.players[a.target] || s.players[a.target].out)) return false;
       s.drawn=null;
       p.hand.splice(at,1);
@@ -124,7 +126,7 @@
           const q=s.players[a.target];
           [p.hand,q.hand]=[q.hand,p.hand];last.target=a.target;
         }
-        if(c.kind==='0'){
+        if(s.swaps!==false && c.kind==='0'){
           const before=s.players.map(x=>x.hand);
           s.players.forEach((x,j)=>{if(!x.out)s.players[next(s,j)].hand=before[j];});
         }
@@ -152,8 +154,8 @@
       if(!legal(s,c)) continue;
       let value=(counts[c.clan]||0)+random()*2;
       if(c.kind==='discard') value+=counts[c.clan]*5;
-      if(c.kind==='7') value+=(p.hand.length-1-size(target))*3;
-      if(c.kind==='0') value-=p.hand.length<4?5:0;
+      if(s.swaps!==false && c.kind==='7') value+=(p.hand.length-1-size(target))*3;
+      if(s.swaps!==false && c.kind==='0') value-=p.hand.length<4?5:0;
       if(['skip','again','reverse'].includes(c.kind)) value+=2;
       if(c.kind==='turnFour' && s.players.filter(x=>!x.out).length===2) value-=10;
       if(c.clan===4 && !s.debt) value-=4;
@@ -317,6 +319,7 @@
         !Array.isArray(s.pile) || s.pile.length!==1 || !card(top(s)) ||
         !Array.isArray(s.players) || s.players.length!==count) return false;
     if(s.mode!=null && s.mode!=='table')return false;
+    if(s.swaps!=null && typeof s.swaps!=='boolean')return false;
     if(s.mode==='table' && (!int(s.call,-1,count-1) || (s.call>=0 && s.players[s.call]?.count!==1) || typeof s.roulette!=='boolean' || (s.drawn!==null && (!int(s.drawn,120,canonical.length-1) ||
        (seat===s.turn && !s.players[seat]?.hand?.some(c=>c.id===s.drawn)))) ||
        (s.debt && !power(top(s))) || (s.roulette && top(s).kind!=='roulette'))) return false;

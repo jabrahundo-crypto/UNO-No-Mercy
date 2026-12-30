@@ -119,16 +119,18 @@ function tableFace(c){
   if(faces.has(key))return faces.get(key);
   const num=Arena.isNumber(c),hit=Arena.power(c),wild=c.clan===4;
   const symbol=symbolArt(k);
-  let corner=num?lettering(k,23,38,34,4,21):hit?lettering('+'+hit,k==='turnFour'?39:12+(hit===10?24:17),35,29,3.5,hit===10?48:34):stamp(symbol,24,26,k==='roulette'?.39:.415);
-  if(k==='turnFour') corner+=stamp(arrowPair,16,25,.26);
-  if(k==='6'||k==='9') corner+='<path d="M15 43H31" stroke="#101018" stroke-width="4"/><path d="M15 43H31" stroke="#fff" stroke-width="2"/>';
-  if(k==='0') corner+=stamp(roundArrow,22,48,.19);
-  if(k==='7') corner+='<path d="M12 46L17 41V44H28V41L33 46L28 51V48H17V51Z" stroke-width="1.5"/>';
-  const middle=num?lettering(k,58,124,92,9,53).replace('<text ','<text fill="#090a10" ')+lettering(k,60,121,92,9,53)+(k==='6'||k==='9'?'<path d="M42 130H78" stroke-width="9"/><path d="M42 130H78" stroke="#fff" stroke-width="3"/>':''):stamp(symbol,60,90);
+  const titles={double:'STRIKE',quad:'STRIKE',six:'SURGE',ten:'OVERLOAD',turnFour:'COUNTER',skip:'BLOCK',reverse:'REVERSE',again:'EXTRA TURN',discard:'CLEAR',roulette:'COLOR HUNT'};
+  const mark=num?k:hit?'+'+hit:'';
+  const corner=mark?lettering(mark,22,32,27,2.7,hit===10?36:28):stamp(symbol,24,23,.36);
+  const center=mark?lettering(mark,60,108,hit===10?62:76,6,hit===10?76:hit?66:45):stamp(symbol,60,89,.84);
+  const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':'POWER HOUSE'):titles[k];
   const svg='<span class="printed hue'+c.clan+'" aria-hidden="true"><svg viewBox="0 0 120 182" preserveAspectRatio="none">'+
-    '<ellipse cx="60" cy="91" rx="44" ry="84" transform="rotate(31 60 91)" fill="'+(wild?'#faf9ff':'none')+'" stroke="'+(wild?'none':'#100e13')+'" stroke-width="5.4"/>'+
-    '<g stroke="#090a10" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="white" font-family="Arial, sans-serif" font-weight="1000" style="paint-order:stroke fill">'+
-    '<g class="'+(num?'digit':'emboss')+'">'+middle+'</g>'+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g></svg></span>';
+    '<path d="M9 55L27 37H94L111 54V127L94 145H27L9 127Z" class="card-shield"/>'+
+    '<path d="M13 67L33 47H87L107 67M13 115L33 135H87L107 115" fill="none" stroke="#d6e6ff" stroke-width="1" opacity=".6"/>'+
+    '<path d="M46 40h28M46 142h28" stroke="'+(wild?'#b9a5ff':'var(--paper)')+'" stroke-width="4" stroke-linecap="round"/>'+
+    '<g stroke="#090f20" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#fff" font-family="Arial, sans-serif" font-weight="900" style="paint-order:stroke fill">'+center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+
+    '<text x="60" y="126" text-anchor="middle" fill="#fff" font-size="9" font-weight="900" letter-spacing=".4">'+label+'</text>'+
+    '<path d="M77 18h29M77 23h23M14 159h29M20 164h23" stroke="#fff" opacity=".6" stroke-linecap="round" stroke-width="2"/></svg></span>';
   faces.set(key,svg);return svg;
 }
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';

@@ -71,3 +71,11 @@ jobs:
           path: out/signing-input.apk
           retention-days: 2
           if-no-files-found: error
+      - name: Stage owner-signing utility
+        run: cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" out/apksigner.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Owner-signing-tool
+          path: out/apksigner.jar
+          retention-days: 2
+          if-no-files-found: error

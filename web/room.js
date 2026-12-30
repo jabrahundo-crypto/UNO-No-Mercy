@@ -316,7 +316,7 @@
         if(m.epoch===this.epoch && Arena.act(this.state,i,m.a)) this.broadcast();
         else if(l) this.snapshot(l);
       }
-      if(m.t==='say' && this.state) {
+      if(m.t==='say' && (this.state||this.relay)) {
         if(l && Date.now()-l.lastChat<500) return;
         if(l) l.lastChat=Date.now();
         const msg={t:'say',i,text:clampText(m.text,160)};
@@ -324,7 +324,7 @@
         this.links.forEach(client=>{if(client.slot>=0) deliver(client,msg);});
         this.emit('say',msg);
       }
-      if(m.t==='mic' && this.state && this.state.winner<0 && !p.locked && p.mic!==!!m.on) {
+      if(m.t==='mic' && (this.state?this.state.winner<0:this.relay) && !p.locked && p.mic!==!!m.on) {
         p.mic=!!m.on;
         this.broadcast();
       }
@@ -345,7 +345,7 @@
       if(m.t==='pong') return;
       if(m.t==='handoff') return this.adopt(l,m);
       if(m.t==='audio-failed') {this.micFailure();return;}
-      if(m.t==='say' && this.state && Number.isInteger(m.i) && this.people[m.i]) {
+      if(m.t==='say' && (this.state||this.relay) && Number.isInteger(m.i) && this.people[m.i]) {
         this.emit('say',{i:m.i,text:clampText(m.text,160)}); return;
       }
       if(m.t!=='sync' || !Array.isArray(m.people) || m.people.length>4 || ![0,1,2,3].includes(m.seat)) return;
@@ -372,7 +372,7 @@
         this.detach();this.heartbeat();
         if(resumed) this.emit('notice','সংযোগ ফিরেছে। আবার কথা বলতে মাইক চালু করুন।');
       }
-      if(changed || this.people[this.seat]?.locked || this.state?.winner>=0) this.silence();
+      if((changed && !(this.relay&&first)) || this.people[this.seat]?.locked || this.state?.winner>=0) this.silence();
       this.mix();
       this.emit('sync');
     }
@@ -395,10 +395,10 @@
       this.mix();
       this.emit('sync');
       clearTimeout(this.ai);
-      if(this.state && !done && this.people[this.state.turn].bot)
+      if(this.state && !done && !this.recovering && this.people[this.state.turn].bot)
         this.ai=setTimeout(()=>{
           const s=this.state;
-          if(Arena.act(s,s.turn,Arena.choose(s))) this.broadcast();
+          if(!this.closed&&!this.recovering&&!this.departing&&s.winner<0&&this.people[s.turn].bot&&Arena.act(s,s.turn,Arena.choose(s))) this.broadcast();
         },800);
     }
     begin() {
@@ -410,10 +410,11 @@
         this.tickets=this.people.map((p,i)=>i===this.seat?null:code(28));
         this.listenForReturns();
       }
+      const keepVoice=this.relay&&!this.state;
       this.state=Arena.startTable(this.people.length);
+      if(this.relay)this.state.swaps=this.swaps!==false;
       this.epoch++;
-      this.people.forEach(p=>p.mic=false);
-      this.silence();
+      if(!keepVoice){this.people.forEach(p=>p.mic=false);this.silence();}
       for(const l of this.links.values()) if(l.slot<0) this.drop(l);
       this.broadcast();
     }

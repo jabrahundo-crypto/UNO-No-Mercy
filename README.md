@@ -1,53 +1,31 @@
 # ONU Power House
 
-A mobile card battle for 2–4 players. Six cards, four animal clans, a charge meter and one goal. Empty your hand before a rival lands a knockout.
+Original mobile card battle for 2–4 players. Build your hand, strike with special cards, swap strategically and race to empty your hand.
 
-## Android download
+## Android
 
-**[ONU Power House 1.0.0 · Android APK](https://github.com/jabrahundo-crypto/UNO-No-Mercy/raw/refs/heads/main/downloads/ONUPowerHouse-1.0.0.apk)**
+The [stable releases page](https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/latest) contains the signed APK when a stable release is published.
 
-Install the signed download above on each phone. The Android build workflow produces disposable test builds for developers. For future updates use only the original release signing key.
+## অনলাইনে খেলুন
 
-## ফোনে খেলুন
+- একই নতুন ভার্সন দুই ফোনে ইনস্টল করুন। Create Room চাপুন। ১৬ অক্ষরের গোপন কোডটি বন্ধুকে পাঠান। সে Join Room-এ কোড বসাবে।
+- আলাদা Wi-Fi বা মোবাইল ডেটা চলবে। হোস্ট সব খেলোয়াড় যুক্ত হলে ম্যাচ শুরু করবেন। রুম থেকেই মাইক, স্পিকার ও লিখিত চ্যাট ব্যবহার করা যায়।
+- নতুন রুমে এনক্রিপ্টেড WebSocket সংযোগ ব্যবহার হয়। হোস্ট গেম পরিচালনা করেন। সংযোগ সাময়িক বিচ্ছিন্ন হলে আগের আসনে ফেরানোর চেষ্টা করা হয়। হোস্টের স্পষ্ট প্রস্থান হলে অন্য একজনকে হোস্ট করার চেষ্টা হয়।
+- Quick Match পরীক্ষামূলক পুরোনো WebRTC পদ্ধতি ব্যবহার করে।
+- ৭টি কার্ড দিয়ে শুরু। ২৫টি হলে বাদ। একই রং, সংখ্যা বা চিহ্ন মিলিয়ে চাল দিন। +২, +৪, +৬, +১০ পেনাল্টি সমান বা বড় মানে বাড়ানো যায়। ০ ও ৭-এর হাত বদল চালু রাখা বা বন্ধ করা যায়। এক কার্ড বাকি থাকলে ONU ডাকুন।
+- অফলাইন গেম কম্পিউটারের বিরুদ্ধে ২–৪ জনের টেবিলে খেলা যায়।
 
-- **অফলাইনে খেলুন** বেছে নিন। আপনিসহ ২, ৩ বা ৪ জন নির্ধারণ করে ম্যাচ শুরু করুন। হোমে ফিরে এলে অসমাপ্ত অফলাইন ম্যাচ সেভ থাকে।
-- **অনলাইনে খেলুন** থেকে একজন **Create Room** চাপুন। বন্ধুদের আট অক্ষরের কোডটি দিন। একই ভার্সনে **Join Room** দিয়ে তারা যুক্ত হলে হোস্ট খেলা শুরু করবেন। আলাদা ইন্টারনেট সংযোগ ব্যবহার করা যায়। **Quick Match** অন্য অপেক্ষমান খেলোয়াড় খোঁজে।
-- খেলার সময় মাইকের চিহ্নে চাপ দিয়ে অনুমতি দিন। আবার চাপলে মাইক বন্ধ হবে। স্পিকারের চিহ্নে শব্দ ও আলাদা খেলোয়াড়ের ভয়েস নিয়ন্ত্রণ করা যায়। চ্যাটের বাটনে মেসেজ পাঠান।
-- কার্ড দেখতে ডানে-বাঁয়ে সোয়াইপ করুন। একটি কার্ডে চাপলে তার ক্ষমতা দেখাবে। চাল দিতে ওপরে টানুন অথবা কার্ডটি বেছে **চাল দিন** চাপুন। সবুজ কিনারার কার্ডগুলো খেলা যাবে।
-- আপডেট দেখতে হোমের সেটিংস খুলুন। নতুন স্থিতিশীল APK এলে সেখান থেকে ডাউনলোড করা যায়। ইনস্টল করতে Android-এর অনুমতি লাগবে।
+## Network and privacy
 
-## Rules
+Friend rooms use the public Websocket Router at router.metapage.io. Phones make outbound TLS WebSocket connections on port 443. A SHA-256-derived channel identifier keeps the raw invite out of routing metadata; pairwise AES-GCM keys protect game snapshots and chat. Audio is live mono speech in encrypted short frames. A per-room audio key rotates as participants change. Other invited players and the host must be trusted. The shared relay sees connection metadata. It is best-effort public infrastructure with no uptime guarantee. For large-scale use deploy an owned relay service. Microphone permission is optional and mic starts off. Voice and chat are not recorded by the app.
 
-Match the active clan, number or move. A Shift or Supernova lets you pick the next clan. The first empty hand wins immediately. Reaching 22 cards knocks a player out. The last player standing also wins.
+## Build and tests
 
-| Move | Effect |
-| --- | --- |
-| Spark, Surge, Fang, Blast, Supernova | Add 3, 5, 7, 9 or 12 cards to an attack. Stack any strength. |
-| Mirror | Reverse the flow, increasing an incoming attack by one. |
-| Freeze | Jump over the next active player. |
-| Reverse | Change direction. |
-| Sweep | Remove all remaining number cards of the same clan. |
-| Shift | Set the next clan. |
-| Charge | A number or a draw builds one bar. Spend three bars on a shield during an attack or boost any play with +3. A boosted Freeze attacks instead of skipping. |
-
-An ordinary draw ends the turn. A stacked draw also ends the turn. The winner gains 30 points plus rivals' remaining cards, counting eliminated seats as 22 each.
-
-## Build and test
-
-The Android shell uses packaged assets at a secure WebView origin. It needs Android 8 or above and an up-to-date Android System WebView. Allow microphone access only if you want to talk. No camera, location, contacts or storage access is required.
-
-- Run `node --test tests/*.test.js` for the rules tests. They include 3,000 seeded full matches.
-- Install Chromium, Playwright Python and aiohttp for `python3 tests/rtc.py` and `python3 tests/mobile.py`. Both use loopback signaling. The RTC suite uses fake microphones and checks received audio at each seat. The UI suite saves screenshots to `out/screens`. It does not test carrier networks or Android runtime permission dialogs.
-- Run `node scripts/portable.mjs` to create the portable HTML player in `out/`. For browser microphone use, open the game through HTTPS or localhost.
-- Use JDK 17, Android platform 35 and build tools 35.0.0. Set `ANDROID_HOME` and run `bash scripts/build.sh`. GitHub Actions runs tests and builds an APK after pushes to main. Download the **ONU-Power-House-Android** artifact and extract its APK on the phone.
-
-## Online operation and privacy
-
-The hosting phone deals the cards, validates moves and broadcasts each guest's own hand. Keep the host app open in the foreground. A disconnected guest is replaced by AI after connection failure. The host leaving ends the room. This design is intended for casual games. A modified host can see the full game state.
-
-Room pairing uses the public [PeerServer](https://peerjs.com/server/cloud) signaling protocol and browser WebRTC. Joining can reveal a network address to peers and connectivity services. The game attempts direct links and the public [PeerJS ICE defaults](https://github.com/peers/peerjs/blob/master/lib/util.ts). Restrictive firewalls, relay outages or shared-service limits can prevent connections. For a large audience, replace the broker and ICE configuration in web/room.js with a dedicated PeerServer and a TURN credential service. Never embed private relay passwords.
-
-Voice starts off. The guest sends one mic track to the host, who forwards separate tracks to the other seats. The host and peers can hear unmuted audio. Do not share a room code publicly. In-game messages stay in memory until the room closes. Profile, local results and one offline match are kept on the device. Automatic update checks contact GitHub at launch and can be disabled in settings.
+- node --test tests/*.test.js
+- python3 tests/rtc.py and python3 tests/mobile.py exercise Chromium with synthetic mics and local network fixtures.
+- The Internet room check workflow exercises two independently scheduled GitHub runners through the public relay.
+- bash scripts/build.sh creates the Android APK with SDK platform and build tools 35.0.0, JDK 17 and Node.
+- The original release key must be used so an existing installation upgrades in place.
 
 ## Shipping Android updates
 

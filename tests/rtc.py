@@ -31,22 +31,40 @@ async def broker(request):
     finally:
         sockets.pop(name,None)
     return ws
+channels={}
+async def relay(request):
+    ws = web.WebSocketResponse()
+    await ws.prepare(request)
+    name=request.match_info['channel']
+    clients=channels.setdefault(name,set())
+    clients.add(ws)
+    try:
+        async for message in ws:
+            if message.type==web.WSMsgType.TEXT:
+                for peer in list(clients):
+                    if peer is not ws and not peer.closed:
+                        try: await peer.send_str(message.data)
+                        except ConnectionResetError: pass
+    finally:
+        clients.discard(ws)
+    return ws
 async def test_interface(request):
     page = (ROOT/'web/index.html').read_text()
-    page = page.replace('wss://0.peerjs.com', 'ws://127.0.0.1:8795')
+    page = page.replace('wss://0.peerjs.com', 'ws://127.0.0.1:8795').replace('wss://router.metapage.io','ws://127.0.0.1:8795')
     return web.Response(text=page, content_type='text/html')
 async def client(request):
     return web.Response(text='<script src="/engine.js"></script><script src="/room.js"></script>',content_type='text/html')
 async def script(request):
     js = (ROOT/'web'/request.match_info['file']).read_text()
-    js = js.replace('wss://0.peerjs.com/peerjs', 'ws://127.0.0.1:8795/peerjs').replace('{iceServers,bundlePolicy:', '{iceServers:[],bundlePolicy:')
+    js = js.replace('wss://router.metapage.io','ws://127.0.0.1:8795').replace('wss://0.peerjs.com/peerjs', 'ws://127.0.0.1:8795/peerjs').replace('{iceServers,bundlePolicy:', '{iceServers:[],bundlePolicy:')
     return web.Response(text=js,content_type='text/javascript')
 async def server():
     app = web.Application()
     app.router.add_get('/peerjs',broker)
+    app.router.add_get('/onu-room-v3-{channel}',relay)
     app.router.add_get('/test',client)
     app.router.add_get('/index.html',test_interface)
-    app.router.add_get('/{file:room.js|engine.js}',script)
+    app.router.add_get('/{file:room.js|engine.js|relay.js}',script)
     app.router.add_static('/',ROOT/'web')
     run = web.AppRunner(app)
     await run.setup()

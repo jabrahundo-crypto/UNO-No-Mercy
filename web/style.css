@@ -100,7 +100,7 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
 #toast.on{opacity:1}
 @keyframes arrive{from{opacity:.3;transform:translateY(10px)}}
 .summary{padding:15px;border-radius:17px;background:#0c0f2a;display:grid;gap:12px}
-.choice{flex:1}.choice.big{font-size:23px}.code{font:800 34px Power,sans-serif;letter-spacing:3px;color:var(--gold);user-select:all}
+.choice{flex:1}.choice.big{font-size:23px}.code{font:800 clamp(20px,6vw,30px) Power,sans-serif;letter-spacing:1px;color:var(--gold);user-select:all}
 .guide p{font-size:14px;color:#d9dcfa}.guide .sample{width:66px;flex:none}
 .guide .row{gap:16px;padding:6px 0}.guide h3{color:var(--gold)}
 .lobby{width:min(100%,470px);margin:auto;text-align:center;gap:20px;padding:18px;overflow:auto}
@@ -287,3 +287,16 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
   .table-mode .spread{min-height:calc(var(--cw)*1.52 + 36px);padding-block:24px 12px}
   .table-mode .self{padding-top:2px}
 }
+
+/* The room controls remain visible on compact phones, and the wide invite
+   can be selected even when the Android clipboard API is unavailable. */
+.lobby-actions {justify-content:center}
+.lobby .code {white-space:nowrap;user-select:all;-webkit-user-select:all}
+.lobby>.stack {width:100%}
+.lobby .seats {gap:7px}
+.lobby .seats>div {min-height:78px}
+.lobby .seats .portrait {width:35px;height:35px}
+/* Original angular Power House print, with a large central mark. */
+.printed {background:#080e23;box-shadow:0 0 0 1px #c3d5f681,0 5px 8px #03031985}
+.printed:before {inset:4%;border-radius:6%;background:linear-gradient(150deg,#ffffff20 0%,transparent 25%),linear-gradient(147deg,var(--rim),var(--paper) 48%,var(--rim));clip-path:polygon(0 0,78% 0,100% 14%,100% 100%,22% 100%,0 86%)}
+.printed svg .card-shield {fill:#111b35;stroke:#f5f7ffbd;stroke-width:1.3}
