@@ -38,9 +38,9 @@
             debt:0, winner:-1, revision:0, last:null, points:0};
   }
   // The Table deck uses its own IDs so saved Power games keep their identities.
-  const TABLE_LIMIT=25;
+  const TABLE_LIMIT=25, LEGACY_TABLE_SIZE=144, GOLD_TABLE_SIZE=168, MAX_TABLE_SEATS=6;
   const tablePowers={double:2,quad:4,turnFour:4,six:6,ten:10};
-  function tableDeck(){
+  function tableDeck(legacy=false){
     const cards=[];
     const add=(clan,kind)=>cards.push({id:120+cards.length,clan,kind});
     for(let k=0;k<4;k++){
@@ -50,14 +50,19 @@
       }
       for(const kind of ['turnFour','six','ten','roulette']) add(4,kind);
     }
+    // Gold Edition uses a new balanced 168-card mix. Preserve the first
+    // 144 IDs exactly so previously saved rounds keep working.
+    if(!legacy)for(let k=0;k<4;k++){
+      for(const kind of ['0','7','2','4','reverse','skip'])add(k,kind);
+    }
     return cards;
   }
-  function startTable(count,random=Math.random) {
-    if(![2,3,4].includes(count)) throw Error('Invalid seats');
-    const draw=shuffle(tableDeck(),random);
+  function startTable(count,random=Math.random,legacy=false) {
+    if(!Number.isInteger(count)||count<2||count>(legacy?4:MAX_TABLE_SEATS)) throw Error('Invalid seats');
+    const draw=shuffle(tableDeck(legacy),random);
     const pile=draw.splice(draw.findIndex(isNumber),1);
     const players=Array.from({length:count},()=>({hand:draw.splice(-7),charge:0,out:false}));
-    return {mode:'table',draw,pile,players,turn:0,direction:1,clan:pile[0].clan,
+    return {mode:'table',...(legacy?{}:{deckSize:GOLD_TABLE_SIZE}),draw,pile,players,turn:0,direction:1,clan:pile[0].clan,
             debt:0,call:-1,roulette:false,drawn:null,winner:-1,revision:0,last:null,points:0};
   }
   function tableLegal(s,c) {
@@ -87,7 +92,11 @@
     if(s.roulette) {
       if(a.type!=='color' || !color(a.clan)) return false;
       s.clan=a.clan;s.roulette=false;
-      while(!p.out && draw().clan!==s.clan) {}
+      // Roulette alone publicly reveals the actual draw. Other draw events
+      // still reveal only a count to other players.
+      const revealed=[];let c;
+      do {c=draw();revealed.push(c);}while(!p.out&&c.clan!==s.clan);
+      if(s.deckSize===GOLD_TABLE_SIZE)last.revealed=revealed;
     } else if(a.type==='take') {
       if(!canTake(s)) return false;
       if(s.debt) {
@@ -181,7 +190,13 @@
   function full(s,i) { return s.players[i].charge === MAX_CHARGE; }
   function win(s,i) {
     s.winner = i;
-    s.points = 30 + s.players.reduce((n,p,k) => k === i ? n : n + (p.out ? (s.mode==='table'?TABLE_LIMIT:LIMIT) : p.hand.length),0);
+    // Distinct Gold Edition reward: remaining numbers at face value,
+    // action cards 15, wild cards 40, knockouts 100, participation base 30.
+    s.points = 30 + s.players.reduce((n,p,k) => {
+      if(k===i)return n;
+      if(s.deckSize!==GOLD_TABLE_SIZE)return n+(p.out?(s.mode==='table'?TABLE_LIMIT:LIMIT):p.hand.length);
+      return n+(p.out?100:p.hand.reduce((sum,c)=>sum+(isNumber(c)?Number(c.kind):c.clan===4?40:15),0));
+    },0);
     s.debt = 0;
   }
   function drawOne(s, random) {
@@ -310,15 +325,17 @@
   const canonical = deck().concat(tableDeck());
   function validView(s,seat,count) {
     const int=(n,min,max)=>Number.isSafeInteger(n) && n>=min && n<=max;
-    const card=c=>!!c && int(c.id,s.mode==='table'?120:0,s.mode==='table'?canonical.length-1:119) &&
+    const size=s?.deckSize===GOLD_TABLE_SIZE?GOLD_TABLE_SIZE:LEGACY_TABLE_SIZE;
+    const card=c=>!!c && int(c.id,s.mode==='table'?120:0,s.mode==='table'?119+size:119) &&
       c.clan===canonical[c.id].clan && c.kind===canonical[c.id].kind;
-    if (!s || !int(count,2,4) || !int(seat,0,count-1) ||
+    if (!s || !int(count,2,s?.deckSize===GOLD_TABLE_SIZE?MAX_TABLE_SEATS:4) || !int(seat,0,count-1) ||
         !int(s.turn,0,count-1) || !int(s.winner,-1,count-1) ||
-        !int(s.revision,0,Number.MAX_SAFE_INTEGER) || !int(s.points,0,150) ||
+        !int(s.revision,0,Number.MAX_SAFE_INTEGER) || !int(s.points,0,s.deckSize===GOLD_TABLE_SIZE?5000:150) ||
         !int(s.clan,0,3) || !int(s.debt,0,2000) || ![1,-1].includes(s.direction) ||
         !Array.isArray(s.pile) || s.pile.length!==1 || !card(top(s)) ||
         !Array.isArray(s.players) || s.players.length!==count) return false;
     if(s.mode!=null && s.mode!=='table')return false;
+    if(s.deckSize!=null && !(s.mode==='table'&&s.deckSize===GOLD_TABLE_SIZE))return false;
     if(s.swaps!=null && typeof s.swaps!=='boolean')return false;
     if(s.mode==='table' && (!int(s.call,-1,count-1) || (s.call>=0 && s.players[s.call]?.count!==1) || typeof s.roulette!=='boolean' || (s.drawn!==null && (!int(s.drawn,120,canonical.length-1) ||
        (seat===s.turn && !s.players[seat]?.hand?.some(c=>c.id===s.drawn)))) ||
@@ -326,13 +343,16 @@
     if (s.last && (!int(s.last.by,0,count-1) || !int(s.last.n,0,2000) ||
         (s.last.type==='catch' && !int(s.last.target,0,count-1)) ||
         !['take','shield','play','color','catch'].includes(s.last.type))) return false;
+    if(s.last?.revealed!=null && (s.deckSize!==GOLD_TABLE_SIZE || s.last.type!=='color' ||
+      !Array.isArray(s.last.revealed) || s.last.revealed.length!==s.last.n ||
+      s.last.revealed.length>TABLE_LIMIT || !s.last.revealed.every(card)))return false;
     return s.players.every((p,i)=>p && int(p.charge,0,MAX_CHARGE) &&
       typeof p.out==='boolean' && int(p.count,0,(s.mode==='table'?TABLE_LIMIT:LIMIT)-1) &&
       Array.isArray(p.hand) && p.hand.length===(i===seat?p.count:0) && p.hand.every(card));
   }
   function validState(s,count) {
     try {
-      const table=s.mode==='table', start=table?120:0, total=table?canonical.length-120:120;
+      const table=s.mode==='table', start=table?120:0, total=table?(s.deckSize===GOLD_TABLE_SIZE?GOLD_TABLE_SIZE:LEGACY_TABLE_SIZE):120;
       if(!Array.isArray(s.draw) || !Array.isArray(s.pile) || !s.pile.length ||
         !s.players.every((p,i)=>validView(view(s,i),i,count) && (p.out?!p.hand.length:!!p.hand.length || i===s.winner))) return false;
       const all=[...s.draw,...s.pile,...s.players.flatMap(p=>p.hand)];
@@ -341,7 +361,7 @@
           canonical[c.id].kind===c.kind && canonical[c.id].clan===c.clan);
     } catch { return false; }
   }
-  const api = {validState, TABLE_LIMIT, tableDeck, startTable, canTake, validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
+  const api = {validState, TABLE_LIMIT, MAX_TABLE_SEATS, GOLD_TABLE_SIZE, tableDeck, startTable, canTake, validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
   if (typeof module !== 'undefined') module.exports = api;
   else root.Arena = api;
 })(globalThis);

@@ -57,7 +57,7 @@ function home(){
     '<button data-do="profile" class="profile">'+portrait(opt.avatar)+'<div><strong>'+esc(opt.name)+'</strong><small>'+icon('cup')+bn(opt.wins)+' জয়</small></div>'+icon('edit')+'</button>'+
     '<div class="tools">'+button('sound',opt.sound?'sound':'quiet','সাউন্ড')+button('settings','settings','সেটিংস',latest?'dot':'')+'</div></header>'+
     hero()+'<div class="home-bottom"><div class="menu">'+
-    cta('online','<span>অনলাইনে খেলুন<small>বন্ধুদের সঙ্গে · ২–৪ জন</small></span>'+icon('right','end'),'world')+
+    cta('online','<span>অনলাইনে খেলুন<small>বন্ধুদের সঙ্গে · ২–৬ জন</small></span>'+icon('right','end'),'world')+
     cta('offline','<span>'+(resume?'ম্যাচে ফিরুন':'অফলাইনে খেলুন')+'<small>'+(resume?'আগের খেলা চালিয়ে যান':'কম্পিউটারের বিরুদ্ধে')+'</small></span>'+icon('right','end'),'bot','violet')+
     '</div><nav class="nav"><button data-do="rules">'+icon('book')+'নিয়ম</button><button data-do="powers">'+icon('cards')+'পাওয়ার কার্ড</button><button data-do="stats">'+icon('cup')+'ফলাফল</button></nav></div></div>';
   if(latest) showUpdate();
@@ -129,13 +129,13 @@ const paint=c=>isTable()?tableFace(c):face(c);
 const interrupted=()=>online?.recovering || online?.departing;
 function rules(){
   if(isTable()) return openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
-    '<p><b class="gold">শুরু ও জয়</b><br>২–৪ জন। সবার হাতে ৭টি কার্ড। প্রথমে হাত খালি করলে অথবা শেষ পর্যন্ত একা টিকে থাকলে জয়। হাতে ২৫ বা বেশি কার্ড হলেই ওই খেলোয়াড় বাদ।</p>'+
+    '<p><b class="gold">শুরু ও জয়</b><br>নতুন গোল্ড টেবিলে ২–৬ জন, নিজস্ব ১৬৮ কার্ডের সেট। সবার হাতে ৭টি কার্ড। প্রথমে হাত খালি করলে অথবা শেষ পর্যন্ত একা টিকে থাকলে জয়। হাতে ২৫ বা বেশি কার্ড হলেই ওই খেলোয়াড় বাদ।</p>'+
     '<p><b class="gold">সাধারণ চাল</b><br>মাঝের কার্ডের রং, নম্বর বা চিহ্নের সঙ্গে মিলিয়ে একটি কার্ড দিন। কালো Wild দিয়ে রং বদলাতে পারবেন। মিল না থাকলে ডেক থেকে খেলতে পারা পর্যন্ত কার্ড উঠবে। যে কার্ডটি মেলে সেটি খেলতে হবে।</p>'+
     '<p><b class="gold">+ কার্ড জমা (Stacking)</b><br>আক্রমণ এলে শেষ + কার্ডের সমান বা বেশি মানের + কার্ড দিতে পারবেন। +২ → +৪ → +৬ → +১০ দেয়া যায়, উল্টো নয়। সব + যোগ হয়। পাল্টা কার্ড না দিলে জমা কার্ড সব নিতে হবে এবং চাল বাদ যাবে।</p>'+
     '<p><b class="gold">০ ও ৭</b><br>সাধারণ নিয়মে ০ দিলে সবাই খেলার বর্তমান দিক অনুযায়ী পরের জনকে পুরো হাত দেবে। ৭ দিলে বেঁচে থাকা একজনকে বেছে তার সঙ্গে পুরো হাত বদলাতে হবে। শেষ কার্ড দিলে সঙ্গে সঙ্গে জয়। চাইলে ম্যাচের আগে হাত বদলের নিয়ম বন্ধ করতে পারেন।</p>'+
     '<p><b class="gold">UNO!</b><br>দুটি কার্ড থাকলে চাল দেওয়ার আগে UNO! চাপুন। একটি বাকি থাকা অবস্থায় পরের চালের আগে ভুল ধরতে পারলে +২ কার্ড জরিমানা।</p>'+
     '<p><b class="gold">বিশেষ কার্ড</b><br>Skip পরের পালা বাদ দেয়। Reverse খেলার দিক বদলায়। Skip All-এ আবার আপনার চাল। Discard All একই রঙের সব কার্ড নামায়। Wild Color Roulette-এ পরের খেলোয়াড় রং বেছে নেবে এবং সেই রং ওঠা পর্যন্ত কার্ড নেবে। Wild Reverse +4 দিক বদলে +৪ আক্রমণ করে; দুজনের খেলায় আক্রমণ আপনার দিকেই ফেরে।</p>'+
-    '<small>প্রোফাইলে পয়েন্ট কেবল UNO Power House-এর নিজস্ব রেকর্ড। একটি রাউন্ড জেতার শর্ত হাত খালি করা বা শেষ খেলোয়াড় হিসেবে টিকে থাকা।</small>'+
+    '<small>গোল্ড টেবিল স্কোর: জয়ের জন্য ৩০, প্রতিপক্ষের অবশিষ্ট নম্বর কার্ডের মুখের মান, রঙিন অ্যাকশন কার্ডে ১৫, Wild-এ ৪০ এবং বাদ পড়া প্রতি প্রতিপক্ষে ১০০ পয়েন্ট। পুরোনো সেভ ও Quick Match-এ আগের স্কোর থাকবে।</small>'+
     cta('powers','কার্ডগুলো দেখুন','cards')+'</div>');
   openPanel('rules','খেলার নিয়ম','<div class="stack guide">'+
     '<p><b class="gold">জিতবেন যেভাবে</b><br>শুরুতে সবার ৬টি কার্ড। আগে হাত খালি করুন। হাতে ২২টি কার্ড জমলে আপনি বাদ। শেষ পর্যন্ত একা টিকে থাকলেও জিতবেন।</p>'+
@@ -163,14 +163,14 @@ function stats(){
 }
 function offline(){
   openPanel('offline','অফলাইন ম্যাচ','<div class="stack">'+(resume?cta('resume','আগের ম্যাচে ফিরুন','flip')+'<small>নতুন ম্যাচ শুরু করলে আগের ম্যাচ শেষ হবে।</small>':'')+
-    '<button class="soft '+(opt.swaps?'on':'')+'" data-do="swaps">০ ও ৭ হাত বদল · '+(opt.swaps?'চালু':'বন্ধ')+'</button><p>আপনিসহ মোট খেলোয়াড়</p><div class="between">'+[2,3,4].map(i=>'<button data-do="size'+i+'" class="choice big '+(count===i?'on':'')+'">'+bn(i)+'</button>').join('')+'</div>'+
+    '<button class="soft '+(opt.swaps?'on':'')+'" data-do="swaps">০ ও ৭ হাত বদল · '+(opt.swaps?'চালু':'বন্ধ')+'</button><p>আপনিসহ মোট খেলোয়াড়</p><div class="seat-choice">'+[2,3,4,5,6].map(i=>'<button data-do="size'+i+'" class="choice big '+(count===i?'on':'')+'">'+bn(i)+'</button>').join('')+'</div>'+
     cta('start','নতুন ম্যাচ শুরু','bolt',resume?'violet':'')+'</div>');
 }
 function beginOffline(restore=false) {
   hide();epoch++;final=false;
   seat=0;game=restore?resume:Arena.startTable(count);if(!restore)game.swaps=opt.swaps;
   count=game.players.length;
-  people=game.players.map((p,i)=>i?{name:['','Nova','Blaze','Echo'][i],avatar:(i+opt.avatar)%4,bot:true}:{name:opt.name,avatar:opt.avatar});
+  people=game.players.map((p,i)=>i?{name:['','Nova','Blaze','Echo','Vega','Orion'][i],avatar:(i+opt.avatar)%4,bot:true}:{name:opt.name,avatar:opt.avatar});
   mount();
   refresh();
 }
@@ -178,7 +178,7 @@ function connect(){
   openPanel('connect','অনলাইনে খেলুন','<div class="stack">'+
     cta('create','Create Room','add')+'<form id="join" class="stack"><input id="code" placeholder="১৬ অক্ষরের রুম কোড" autocomplete="off" autocorrect="off" autocapitalize="characters" aria-label="রুম কোড"><button class="soft">Join Room</button></form>'+
     cta('quick','Quick Match · পরীক্ষামূলক','world','violet')+
-    '<p class="small">দুই ফোনে এই আপডেটটি ইনস্টল করুন। নতুন রুমের ১৬ অক্ষরের কোড শুধু বন্ধুদের দিন। আলাদা Wi-Fi বা মোবাইল ডেটা ব্যবহার করা যাবে। চ্যাট ও মাইক রুমেই চালু করুন। Quick Match আগের WebRTC সংযোগ ব্যবহার করে।</p></div>');
+    '<p class="small">সব খেলোয়াড়ের ফোনে v'+esc(BUILD.version)+' বা মিল থাকা নতুন ভার্সন ইনস্টল করুন। নতুন রুমের ১৬ অক্ষরের কোড শুধু বন্ধুদের দিন। আলাদা Wi-Fi বা মোবাইল ডেটা ব্যবহার করা যাবে। চ্যাট ও মাইক রুমেই চালু করুন। Quick Match আগের WebRTC সংযোগ ব্যবহার করে।</p></div>');
   $('#join').onsubmit=e=>{
     e.preventDefault();
     const invite=RelayRoom.parseCode($('#code').value);
@@ -220,8 +220,8 @@ function lobby(){
   clearInterval(clock);
   app.innerHTML='<div class="lobby">'+logo+'<div class="stack">'+(r.quick?'<h2 id="clock">খেলোয়াড় খোঁজা হচ্ছে…</h2>':
     '<small>ROOM CODE</small><div class="tools"><span class="code">'+esc(r.code?.match(/.{1,4}/g)?.join('-')||'')+'</span>'+button('copy','copy','কোড কপি')+'</div>')+
-    '<div class="seats">'+[0,1,2,3].map(i=>{const p=people[i];return '<div>'+(p?portrait(p.avatar)+'<strong>'+esc(p.name)+'</strong><small>'+(i===0?'Host':'Player '+(i+1))+(i===seat?' · আপনি':'')+'</small>':'<small>অপেক্ষায়…</small>')+'</div>';}).join('')+'</div>'+
-    (r.relay?'<div id="actions" class="tools lobby-actions"></div><div class="small">'+(r.recovering?'সংযোগ ফেরানো হচ্ছে…':people.length+' / 4 · '+(r.host?'বন্ধুদের আমন্ত্রণ জানান':'রুমে যুক্ত হয়েছেন'))+'</div>':'')+
+    '<div class="seats room-grid">'+Array.from({length:r.relay?Arena.MAX_TABLE_SEATS:4},(_,i)=>i).map(i=>{const p=people[i];return '<div>'+(p?portrait(p.avatar)+'<strong>'+esc(p.name)+'</strong><small>'+(i===0?'Host':'Player '+(i+1))+(i===seat?' · আপনি':'')+'</small>':'<small>অপেক্ষায়…</small>')+'</div>';}).join('')+'</div>'+
+    (r.relay?'<div id="actions" class="tools lobby-actions"></div><div class="small">'+(r.recovering?'সংযোগ ফেরানো হচ্ছে…':people.length+' / '+Arena.MAX_TABLE_SEATS+' · '+(r.host?'বন্ধুদের আমন্ত্রণ জানান':'রুমে যুক্ত হয়েছেন'))+'</div>':'')+
     (r.host && r.relay?'<button class="soft '+(r.swaps?'on':'')+'" data-do="swaps">০ ও ৭ হাত বদল · '+(r.swaps?'চালু':'বন্ধ')+'</button>':r.relay?'<small>০ ও ৭ হাত বদল · '+(r.swaps?'চালু':'বন্ধ')+'</small>':'')+
     (r.host && !r.quick?(r.recovering||people.some(p=>p.away)?'<small>খেলোয়াড় ফিরে আসার অপেক্ষায়…</small>':people.length>1?cta('deal','খেলা শুরু করুন','bolt'):'<small>বন্ধুদের রুম কোড দিন</small>'):!r.quick?'<small>হোস্ট খেলা শুরু করবেন</small>':'<small>ম্যাচের জন্য অন্তত ২ জন দরকার</small>')+
     '<button class="soft" data-do="exit">রুম ছাড়ুন</button></div></div>';
@@ -258,6 +258,7 @@ function toolbar(){
 }
 function players(){
   const s=game;
+  $('#opponents').classList.toggle('many',people.length>4);
   $('#opponents').innerHTML=people.map((p,i)=>{
     if(i===seat)return '';
     const v=s.players[i], n=v.count??v.hand.length;
@@ -309,6 +310,18 @@ function refresh(){
   if(['wild','swap','roulette'].includes(panel)) hide();
   const c=Arena.top(s);
   $('#top').innerHTML=paint(c);
+  $('.roulette-show')?.remove();
+  if(!first && s.last?.type==='color' && s.last.revealed?.length && !opt.light &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Each revealed card is a public draw. Short playback does not block the
+    // next turn or hold up online clients; an ensuing move dismisses it.
+    const cards=s.last.revealed;
+    const step=Math.min(330,Math.max(90,Math.round(1900/cards.length)));
+    const reveal=document.createElement('div');reveal.className='roulette-show';
+    reveal.setAttribute('aria-hidden','true');
+    reveal.innerHTML=cards.map((card,i)=>'<span class="reveal-face" style="--ms:'+step+'ms;--delay:'+i*step+'ms">'+tableFace(card)+'</span>').join('');
+    $('.table').append(reveal);setTimeout(()=>reveal.remove(),step*cards.length+60);
+  }
   $('#top').className=!first && s.last?.type==='play'?'land':'';
   if(!first && s.last?.type==='play' && !opt.light) {
     $('#top').animate([{transform:'translateY('+(s.last.by===seat?'52':'-48')+'px) scale(.8) rotate(-12deg)'},{transform:'rotate(4deg)'}],{duration:215,easing:'ease-out'});

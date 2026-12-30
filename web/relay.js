@@ -2,7 +2,7 @@
 // only broadcasts envelopes. Each seat's snapshots have a separate host key.
 (function(root){
   'use strict';
-  const endpoint='wss://router.metapage.io/onu-room-v3-';
+  const endpoint='wss://router.metapage.io/onu-room-v4-';
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const random=n=>crypto.getRandomValues(new Uint8Array(n));
   const token=n=>Array.from(random(n),x=>alphabet[x%32]).join('');
@@ -14,7 +14,7 @@
   const validID=s=>typeof s==='string'&&/^[A-Z2-9]{16}$/.test(s);
   const validPub=s=>typeof s==='string' && /^[a-zA-Z0-9+/]{87}=$/.test(s);
   const validTicket=s=>typeof s==='string' && /^[A-Z2-9]{28}$/.test(s);
-  const noRoom='রুম পাওয়া যায়নি। হোস্টকে রুম খোলা রাখতে বলুন ও নতুন কোড মিলিয়ে দেখুন।';
+  const noRoom='রুম পাওয়া যায়নি। সব ফোনে একই আপডেট দিয়ে হোস্টের নতুন রুম কোড মিলিয়ে দেখুন।';
   const lost='রুম সার্ভারে সংযোগ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
   const sealParams=(from,to,n,iv)=>({name:'AES-GCM',iv,additionalData:utf8.encode(from+'|'+to+'|'+n)});
   async function pairKey(identity,other,secret){
@@ -22,7 +22,7 @@
     const raw=await crypto.subtle.deriveBits({name:'ECDH',public:remote},identity.privateKey,256);
     const input=await crypto.subtle.importKey('raw',raw,'HKDF',false,['deriveKey']);
     return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:secret,
-      info:utf8.encode('ONU table v3 private channel')},input,aes,false,['encrypt','decrypt']);
+      info:utf8.encode('ONU table v4 private channel')},input,aes,false,['encrypt','decrypt']);
   }
   class RelayRoom extends Room {
     static createCode(){return token(16);}
@@ -47,7 +47,7 @@
       this.until=Date.now()+23000;
       if(this.host)this.address='onuph-live-'+token(28);
       try{
-        const hash=await crypto.subtle.digest('SHA-256',utf8.encode('ONU-v3/'+this.code));
+        const hash=await crypto.subtle.digest('SHA-256',utf8.encode('ONU-v4/'+this.code));
         this.url=endpoint+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
         await this.connectBus();
       }catch{this.fail(lost);}
@@ -140,7 +140,7 @@
             this.broadcast();
             return;
           }
-          if(this.state || this.people.length>=4 || obj.ticket){
+          if(this.state || this.people.length>=Arena.MAX_TABLE_SEATS || obj.ticket){
             const why=this.state?'started':obj.ticket?'gone':'full';
             await this.write(l,{t:'rejected',why});
             this.retire(l);return;
@@ -153,12 +153,12 @@
         }
         this.command(l,obj);
       }else{
-        if(obj.t==='rejected')return this.fail(obj.why==='full'?'রুমে ৪ জন হয়ে গেছে।':
+        if(obj.t==='rejected')return this.fail(obj.why==='full'?'রুমে ৬ জন হয়ে গেছে।':
           obj.why==='gone'?'এই আসন আর নেই। নতুন কোড নিন।':'ম্যাচ শুরু হয়েছে। পরের ম্যাচের জন্য নতুন রুম খুলুন।');
         if(obj.t==='redirect')return this.retry(lost);
         if(obj.t==='shutdown')return this.fail('হোস্ট রুম বন্ধ করেছেন।');
         if(obj.t==='sync'){
-          if(!validTicket(obj.ticket)||!Array.isArray(obj.routes)||obj.routes.length>4||
+          if(!validTicket(obj.ticket)||!Array.isArray(obj.routes)||obj.routes.length>Arena.MAX_TABLE_SEATS||
              obj.routes[obj.seat]!==this.id||!Array.isArray(obj.people)||obj.routes.length!==obj.people.length)return;
           if(obj.sound!==this.sound){
             const mk=await crypto.subtle.importKey('raw',bytes(obj.sound),aes,false,['encrypt','decrypt']);

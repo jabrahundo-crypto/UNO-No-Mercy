@@ -51,16 +51,13 @@ function face(c) {
     '<b class="cardname">'+(num?clans[c.clan]:names[c.kind])+'</b><span class="foil"></span></span>';
 }
 const badge=(c,k)=>'<div class="sample">'+face({clan:c,kind:k})+'</div>';
-// Hand-lettered block wordmark. Bevels and the shadow are separate vector layers.
-const logo='<svg class="logo" viewBox="0 0 400 166" aria-label="UNO Power House" role="img">'+
-  '<defs><linearGradient id="wordshine" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#dce8ff"/></linearGradient></defs>'+
-  '<g transform="translate(32 31)"><rect x="0" y="3" width="55" height="80" rx="9" fill="#ec5260" transform="rotate(-18 27 42)"/>'+
-  '<rect x="8" y="3" width="55" height="80" rx="9" fill="#358df5" transform="rotate(15 36 42)"/>'+
-  '<rect x="4" y="0" width="55" height="80" rx="9" fill="#101a35" stroke="#e5f0ff" stroke-width="3"/>'+
-  '<path d="M34 12 13 45h18l-7 24 27-36H32Z" fill="#ffd74b" stroke="#ffd74b" stroke-linejoin="round"/>'+
-  '<path d="M12 7h11M40 72h10" stroke="#50deaa" stroke-width="3" stroke-linecap="round"/></g>'+
-  '<g font-family="Power,Arial,sans-serif" font-weight="900"><text x="110" y="95" font-size="99" textLength="249" lengthAdjust="spacingAndGlyphs" fill="url(#wordshine)">UNO</text>'+
-  '<text x="111" y="132" font-size="33" textLength="247" lengthAdjust="spacingAndGlyphs" fill="#ffd74b" letter-spacing="4">POWER HOUSE</text></g></svg>';
+// Gold crown emblem. Faceted card forms and sharp crown geometry are original.
+const crestArt='<g stroke-linejoin="round"><path d="M9 36L43 23 59 84 29 94Z" fill="#7d101c" stroke="#ffc74c" stroke-width="4"/><path d="M13 38L40 28 50 64 21 55Z" fill="#f43246"/><path d="M13 38L40 28 36 53Z" fill="#ff6470"/>'+
+ '<path d="M73 23L108 36 91 94 58 84Z" fill="#073e88" stroke="#ffc74c" stroke-width="4"/><path d="M76 28L103 38 95 57 66 64Z" fill="#159bf3"/><path d="M76 28L103 38 85 49Z" fill="#5bd1ff"/>'+
+ '<path d="M37 12H80L74 81H43Z" fill="#dca122" stroke="#ffe18b" stroke-width="5"/><path d="M42 18H75L58 34Z" fill="#fff277"/><path d="M42 18L58 34 45 75Z" fill="#ffcb39"/><path d="M75 18L71 75 58 34Z" fill="#e9a51b"/>'+
+ '<path d="M24 58L45 70 58 32 71 70 93 58 78 88 64 83 58 93 52 83 38 88Z" fill="#d5901c" stroke="#141019" stroke-width="4"/>'+
+ '<path d="M26 60L46 73 58 38 70 73 90 60 76 84 65 80 58 89 51 80 40 84Z" fill="#ffce42"/><path d="M58 38V74L46 73Z M26 60L40 84 46 73Z M90 60L76 84 70 73Z" fill="#fff39e"/><path d="M58 74L70 73 76 84 65 80 58 89Z" fill="#c77a0c"/></g>';
+const logo='<div class="logo brand-logo" role="img" aria-label="UNO Power House"></div>';
 const splash=('<svg class="burst" viewBox="0 0 540 480" aria-hidden="true"><g transform="translate(270 240)">'+
   Array.from({length:42},(_,i)=>'<path transform="rotate('+i*360/42+')" fill="'+['#7a64ff','#2d9dff','#ba71ff'][i%3]+'" opacity="'+(.08+i%4*.035)+'" d="M0 0L'+(i%2?7:14)+' -'+(142+i%5*32)+' -10 -'+(100+i%4*43)+'Z"/>').join('')+
   '</g><g fill="none" stroke-linejoin="miter" stroke="#957dff" stroke-width="4"><path d="M20 310l77-88-40 9L173 93M506 85l-89 145 70-48-77 90m-83 91 109-35-31 42 115-69"/></g>'+
@@ -112,42 +109,74 @@ function symbolArt(k) {
   }
 }
 const faces=new Map();
+// Each colour has an independent jewel palette. The die-cut gold perimeter,
+// faceted angled ribbons and deep central plate match the approved brand concept.
+const gem=[
+  ['#ffe263','#ffc020','#bd7408','#754505','#4b2a03'],
+  ['#51c8ff','#087bf3','#0758bc','#06336c','#031b40'],
+  ['#ff6c69','#ed293b','#bc1029','#710d1b','#470915'],
+  ['#5cf292','#0ac76c','#078f46','#064d2e','#042d1a'],
+  ['#9cacc8','#263344','#1c2433','#111720','#0a0d13']
+];
 function tableFace(c){
   const k=c.kind,key=c.clan+'-'+k;
   if(faces.has(key))return faces.get(key);
   const num=Arena.isNumber(c),hit=Arena.power(c),wild=c.clan===4;
+  const [g1,g2,g3,g4,g5]=gem[c.clan];
   const titles={double:'DRAW 2',quad:'DRAW 4',six:'WILD DRAW 6',ten:'WILD DRAW 10',
     turnFour:'REVERSE +4',skip:'SKIP',reverse:'REVERSE',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'COLOR ROULETTE'};
-  const symbol=symbolArt(k);
-  const mark=num?k:hit?'+'+hit:'';
-  // Every card can be read from its exposed corner when overlapping.
-  // Wilds have four square colour accents and a distinct dark field.
-  const edge=wild?'<g opacity=".95">'+[0,1,2,3].map((i)=>'<rect x="'+(11+i*24)+'" y="7" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/><rect x="'+(11+(3-i)*24)+'" y="170" width="19" height="5" rx="2.5" fill="'+ink[i]+'"/>').join('')+'</g>':'<path fill="none" stroke="#fff" stroke-width="1" opacity=".6" d="M12 51V12H51M108 131v39H69"/><path fill="none" stroke="#fff" stroke-width="3" opacity=".9" d="M14 14h11M106 168H95"/>';
-  const corner=mark?'<text x="27" y="39" font-size="'+(hit===10?24:30)+'" text-anchor="middle" stroke-width="2.5">'+mark+'</text>':stamp(symbol,28,30,.33);
-  const center=num?'<text x="60" y="111" font-size="91" text-anchor="middle" stroke-width="5">'+mark+'</text>':
-    hit?'<text x="60" y="98" font-size="'+(hit===10?58:74)+'" text-anchor="middle" stroke-width="5">'+mark+'</text>'+
-      (k==='turnFour'?stamp(arrowPair,60,114,.28):stamp(symbol,60,113,hit===10?.27:.30)):
-      stamp(symbol,60,87,k==='roulette'?.85:.94);
-  const unders=num&&['6','9'].includes(k)?'<path d="M43 121H77" stroke="#10121a" stroke-width="5" stroke-linecap="round"/><path d="M43 120H77" stroke="white" stroke-width="2.5" stroke-linecap="round"/>':'';
-  const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':''):titles[k];
-  // Asymmetric, offset ribbons rather than any existing card's oval design.
+  const symbol=symbolArt(k),mark=num?k:hit?'+'+hit:'';
+  const poly=(d,fill,op='')=>'<path d="'+d+'" fill="'+fill+'"'+(op?' opacity="'+op+'"':'')+'/>';
+  const frame='<path d="M13 5H107L116 14V168L107 177H13L4 168V14Z" fill="#101218" stroke="#8d939e" stroke-width="1.25"/>'+
+    '<path d="M14 9H106L112 15V167L106 173H14L8 167V15Z" fill="'+g5+'" stroke="#f1c96b" stroke-width="1.5"/>'+
+    '<path d="M15 11H105L110 16V165L105 171H15L10 166V16Z" fill="'+g4+'"/>';
+  const shield=poly('M62 31H89L109 57V122L62 151H33L11 124V60Z',g5)+
+    poly('M62 31H89L109 57 62 43 11 60Z',g3,'.42')+
+    poly('M11 60L62 43 109 106 62 151 33 151 11 124Z',g4,'.43')+
+    '<path d="M62 31H89L109 57V122L62 151H33L11 124V60Z" fill="none" stroke="'+(wild?'#536074':g2)+'" stroke-width="1.5"/>';
+  function edgeFacet(p,light,main,deep){
+    return '<g'+(p?' transform="rotate(180 60 91)"':'')+'>'+
+      poly('M10 16L15 11H103L66 43 10 79Z',deep)+
+      poly('M48 11H103L66 43H51L10 78V64Z',main)+
+      poly('M63 11H103L67 40 56 34Z',light,'.83')+
+      poly('M10 64L51 29 64 34 11 82Z',light,'.9')+
+      poly('M103 11L110 17 110 56 90 32Z',main)+
+      poly('M103 11L110 17 90 32 97 20Z',light,'.78')+'</g>';
+  }
+  let facets;
+  if(wild){
+    // Four independently recognisable colour corners, without ornamental ovals.
+    facets=edgeFacet(false,'#ff6c69','#ed293b','#780e1e')+edgeFacet(true,'#5df697','#0ac76c','#05522c')+
+       poly('M87 11H105L110 17V57L91 34 73 34Z','#087bf3')+
+       poly('M87 11H105L91 34H73Z','#56caff')+
+       poly('M33 171H15L10 165V125L29 148H47Z','#ffc020')+
+       poly('M33 171H15L29 148H47Z','#ffdf5b');
+  }else facets=edgeFacet(false,g1,g2,g3)+edgeFacet(true,g1,g2,g3);
+  const corner=mark?'<text x="27" y="35" font-size="'+(hit===10?22:29)+'" text-anchor="middle">'+mark+'</text>':stamp(symbol,26,29,k==='roulette'?.33:.31);
+  const center=num?'<text x="60" y="123" font-size="92" text-anchor="middle">'+mark+'</text>':
+    hit?'<text x="60" y="'+(k==='turnFour'?'106':'116')+'" font-size="'+(hit===10?64:83)+'" text-anchor="middle">'+mark+'</text>'+
+      (k==='turnFour'?stamp(arrowPair,60,124,.32):''):
+      stamp(symbol,60,89,k==='roulette'?1.05:1.03);
+  const unders=num&&['6','9'].includes(k)?'<path d="M44 130H77" stroke="#fff" stroke-width="3" stroke-linecap="round"/>':'';
+  const label=num?(k==='0'?'PASS':k==='7'?'SWAP':''):titles[k];
   const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'" aria-hidden="true"><svg viewBox="0 0 120 182">'+
-    '<path d="M8 60L112 25V62L8 97Z" fill="#ffffff" opacity="'+(wild?'.055':'.14')+'"/>'+
-    '<path d="M8 114L112 77V92L8 129Z" fill="#070a18" opacity=".15"/>'+
-    '<path d="M8 128L112 91V97L8 134Z" fill="#ffffff" opacity=".16"/>'+edge+
-    '<g stroke="#11131a" stroke-width="3" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill">'+
+    frame+shield+facets+
+    '<path d="M14 9H106L112 15V167L106 173H14L8 167V15Z" fill="none" stroke="#f3cf75" stroke-width="1.5"/>'+
+    '<g stroke="#0b101a" stroke-width="1.3" fill="#fffef9" stroke-linejoin="round" stroke-linecap="round" font-family="Power,Arial,sans-serif" font-weight="900" style="paint-order:stroke fill" class="card-marks">'+
     center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+unders+
-    (label?'<rect x="17" y="129" width="86" height="11" rx="5" fill="#11131a" opacity=".82"/><text x="60" y="137" fill="white" text-anchor="middle" font-size="'+(label.length>10?8:9)+'" font-weight="800" letter-spacing=".3">'+label+'</text>':'')+
+    (label?'<rect x="24" y="139" width="72" height="9" rx="4.5" fill="#080d15" opacity=".72"/><text x="60" y="146" fill="#fdf7e8" text-anchor="middle" font-size="'+(label.length>10?7:8)+'" font-weight="800" letter-spacing=".15">'+label+'</text>':'')+
     '</svg></span>';
   faces.set(key,svg);return svg;
 }
 const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
 
 function hero() {
-  return '<div class="hero">'+splash+'<div class="crest">'+logo+'</div><div class="fan">'+
+  return '<div class="hero"><div class="crest">'+logo+'</div><div class="fan">'+
     printBadge(1,'reverse')+printBadge(2,'quad')+printBadge(4,'ten')+'</div></div>';
 }
-const packLogo='<svg viewBox="0 0 116 82" aria-hidden="true"><g font-family="Arial,sans-serif" font-weight="1000" text-anchor="middle" stroke-linejoin="round" style="paint-order:stroke fill">'+
- '<text x="58" y="46" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#131118" stroke="#fff" stroke-width="8">UNO</text>'+
- '<text x="58" y="43" font-size="46" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#ffdc3e" stroke="#111018" stroke-width="5">UNO</text>'+
- '<rect x="4" y="51" width="108" height="23" rx="3" fill="#100f17"/><text x="58" y="68" font-size="17" textLength="100" lengthAdjust="spacingAndGlyphs" fill="white" stroke="#fff" stroke-width="1">POWER HOUSE</text></g></svg>';
+const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true"><path d="M14 9H106L112 15V167L106 173H14L8 167V15Z" fill="#0c1422" stroke="#e8b746" stroke-width="1.5"/>'+
+ '<path d="M12 61L61 12H104L12 104ZM108 121L59 170H16L108 78Z" fill="#1a2a43"/>'+
+ '<g transform="translate(16 30) scale(.73)">'+crestArt+'</g>'+
+ '<g text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900"><text x="60" y="123" font-size="37" fill="#fff8e8" textLength="88" lengthAdjust="spacingAndGlyphs">UNO</text>'+
+ '<text x="60" y="141" font-size="13" fill="#ffd16b" textLength="92" lengthAdjust="spacingAndGlyphs">POWER HOUSE</text></g>'+
+ '<path d="M18 151L38 151 60 158 82 151H102" fill="none" stroke="#e8b746" stroke-width="1.3"/></svg>';

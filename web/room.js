@@ -288,7 +288,7 @@
           this.broadcast();
           return;
         }
-        if(this.people.length>=4 || m.ticket) return this.drop(l);
+        if(this.people.length>=(this.relay?Arena.MAX_TABLE_SEATS:4) || m.ticket) return this.drop(l);
         clearTimeout(l.timeout);
         l.slot=this.people.length;
         this.people.push(member(m.user));
@@ -348,7 +348,7 @@
       if(m.t==='say' && (this.state||this.relay) && Number.isInteger(m.i) && this.people[m.i]) {
         this.emit('say',{i:m.i,text:clampText(m.text,160)}); return;
       }
-      if(m.t!=='sync' || !Array.isArray(m.people) || m.people.length>4 || ![0,1,2,3].includes(m.seat)) return;
+      if(m.t!=='sync' || !Array.isArray(m.people) || m.people.length>(this.relay?Arena.MAX_TABLE_SEATS:4) || !Number.isInteger(m.seat) || m.seat<0) return;
       if (m.seat>=m.people.length || !Number.isSafeInteger(m.epoch) ||
           !Number.isInteger(m.lead) || m.lead<0 || m.lead>=m.people.length || m.lead===m.seat ||
           (m.state && (!isSecret(m.ticket) || !/^onuph-live-[A-Z2-9]{28}$/.test(m.address))) ||
@@ -411,7 +411,7 @@
         this.listenForReturns();
       }
       const keepVoice=this.relay&&!this.state;
-      this.state=Arena.startTable(this.people.length);
+      this.state=Arena.startTable(this.people.length,Math.random,!this.relay);
       if(this.relay)this.state.swaps=this.swaps!==false;
       this.epoch++;
       if(!keepVoice){this.people.forEach(p=>p.mic=false);this.silence();}

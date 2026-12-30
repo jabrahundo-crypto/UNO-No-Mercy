@@ -27,7 +27,7 @@ final class RoomWire {
         URI uri=URI.create(url);
         if(!"wss".equals(uri.getScheme())||!HOST.equals(uri.getHost())||uri.getPort()!=-1||
             uri.getUserInfo()!=null||uri.getQuery()!=null||uri.getFragment()!=null||
-            !uri.getPath().matches("/onu-room-v3-[a-f0-9]{64}"))throw new IllegalArgumentException("Invalid room");
+            !uri.getPath().matches("/onu-room-v[34]-[a-f0-9]{64}"))throw new IllegalArgumentException("Invalid room");
         path=uri.getRawPath();listener=cb;
     }
     void start(){reader=new Thread(this::run,"UNO relay");reader.start();}

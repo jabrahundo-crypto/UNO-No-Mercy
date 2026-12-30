@@ -91,10 +91,10 @@ test('last survivor scores only defeated opponents, including the two-seat case'
     assert.equal(s.points,30+(n-1)*22);
   }
 });
-test('Table games for 2–4 seats finish with conserved cards and opponent-only scoring',()=>{
+test('Gold tables for 2–6 seats finish with conserved cards and weighted scoring',()=>{
   const total=G.tableDeck().length;
   for(let seed=1;seed<=3000;seed++) {
-    const r=rng(seed),n=2+seed%3,s=G.startTable(n,r);
+    const r=rng(seed),n=2+seed%5,s=G.startTable(n,r);
     assert.ok(s.players.every(p=>p.hand.length===7));
     while(s.winner<0 && s.revision<1500) {
       assert.equal(s.players[s.turn].out,false);
@@ -105,7 +105,7 @@ test('Table games for 2–4 seats finish with conserved cards and opponent-only 
     }
     assert.ok(s.winner>=0,'seed '+seed);
     assert.ok(G.validState(s,n));
-    assert.equal(s.points,30+s.players.reduce((n,p,k)=>k===s.winner?n:n+(p.out?25:p.hand.length),0));
+    assert.equal(s.points,30+s.players.reduce((n,p,k)=>k===s.winner?n:n+(p.out?100:p.hand.reduce((a,c)=>a+(G.isNumber(c)?Number(c.kind):c.clan===4?40:15),0)),0));
   }
 });
 test('Stack by last value, reject downgrade and reverse a penalty in a duel',()=>{
@@ -196,4 +196,15 @@ test('Mercy threshold, ordinary 0/7 when disabled, skip-all, and final action wi
   assert.equal(d.players[1].out,true);
   assert.equal(d.last.n,1);
   assert.equal(d.turn,2);
+});
+
+test('Gold deck has 168 cards; older deck/state remains playable and identity-stable',()=>{
+  const old=G.tableDeck(true),gold=G.tableDeck();
+  assert.equal(old.length,144);assert.equal(gold.length,168);
+  assert.deepEqual(gold.slice(0,144),old);
+  const s=G.startTable(4,rng(15),true);
+  assert.equal(s.deckSize,undefined);assert.ok(G.validState(s,4));
+  for(let i=0;i<60&&s.winner<0;i++){assert.ok(G.act(s,s.turn,G.choose(s)));assert.ok(G.validState(s,4));}
+  const six=G.startTable(6,rng(25));assert.ok(G.validState(six,6));
+  const view=G.view(six,5);assert.equal(view.players[5].hand.length,7);assert.ok(G.validView(view,5,6));
 });

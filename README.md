@@ -1,6 +1,6 @@
 # UNO Power House
 
-Original mobile card battle for 2–4 players. Build your hand, strike with special cards, swap strategically and race to empty your hand.
+Original mobile card battle for 2–6 players. Build your hand, strike with special cards, swap strategically and race to empty your hand.
 
 ## Android
 
@@ -11,9 +11,13 @@ Original mobile card battle for 2–4 players. Build your hand, strike with spec
 - একই নতুন ভার্সন দুই ফোনে ইনস্টল করুন। Create Room চাপুন। ১৬ অক্ষরের গোপন কোডটি বন্ধুকে পাঠান। সে Join Room-এ কোড বসাবে।
 - আলাদা Wi-Fi বা মোবাইল ডেটা চলবে। হোস্ট সব খেলোয়াড় যুক্ত হলে ম্যাচ শুরু করবেন। রুম থেকেই মাইক, স্পিকার ও লিখিত চ্যাট ব্যবহার করা যায়।
 - নতুন রুমে এনক্রিপ্টেড WebSocket সংযোগ ব্যবহার হয়। হোস্ট গেম পরিচালনা করেন। সংযোগ সাময়িক বিচ্ছিন্ন হলে আগের আসনে ফেরানোর চেষ্টা করা হয়। হোস্টের স্পষ্ট প্রস্থান হলে অন্য একজনকে হোস্ট করার চেষ্টা হয়।
-- Quick Match পরীক্ষামূলক পুরোনো WebRTC পদ্ধতি ব্যবহার করে।
+- Quick Match পরীক্ষামূলক পুরোনো WebRTC পদ্ধতি ব্যবহার করে, ২–৪ জন।
 - ৭টি কার্ড দিয়ে শুরু। ২৫টি হলে বাদ। একই রং, সংখ্যা বা চিহ্ন মিলিয়ে চাল দিন। +২, +৪, +৬, +১০ পেনাল্টি সমান বা বড় মানে বাড়ানো যায়। ০ ও ৭-এর হাত বদল চালু রাখা বা বন্ধ করা যায়। এক কার্ড বাকি থাকলে UNO ডাকুন।
-- অফলাইন গেম কম্পিউটারের বিরুদ্ধে ২–৪ জনের টেবিলে খেলা যায়।
+- অফলাইন গেম কম্পিউটারের বিরুদ্ধে ২–৬ জনের টেবিলে খেলা যায়।
+
+## Gold Edition (1.4.0)
+
+The new gold-crown brand and faceted card set are original artwork. New offline and friend-room matches support 2–6 seats and a custom 168-card balance (the existing 144 IDs stay stable; six additional cards per colour). Gold scoring: 30 base, number cards at their rank, coloured actions 15, wilds 40, 100 per opponent eliminated. Roulette publicly animates the revealed draw cards only. Legacy saved rounds and experimental Quick Match retain the previous 144-card balance and score. All players must update to the same Gold Edition for new private rooms: the new six-seat room state is versioned separately. The signed app still upgrades in place.
 
 ## Network and privacy
 

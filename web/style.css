@@ -346,3 +346,69 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
 .swipe-ghost{position:fixed;z-index:90;pointer-events:none;transform-origin:center center;will-change:transform,opacity;filter:drop-shadow(0 12px 15px #02050bd0)}
 #top.drop-ready{outline:3px solid #6df3bf;outline-offset:4px;border-radius:10px;box-shadow:0 0 28px #65f9b666}
 @media(prefers-reduced-motion:reduce){.swipe-ghost{transition:none!important}}
+
+/* Gold edition visual system. A graphite table and faceted metallic deck;
+   cards are rendered as original vector artwork at every hand size. */
+:root{--gold:#ffd36c;--muted:#b8c1ce;--mint:#61e8b0;--line:#374151}
+body{background:#080b10}
+.sky{background:radial-gradient(ellipse at 50% 31%,#2a3542 0%,#111a27 37%,#080d15 82%)}
+.sky:before{opacity:.14;background:repeating-linear-gradient(120deg,transparent 0 13px,#bdc4d00b 13px 14px,transparent 14px 25px)}
+.sky:after{background:radial-gradient(ellipse at 48% 10%,#d2a65019,transparent 42%);opacity:1}
+.hero{gap:1%;padding:0}
+.crest{height:47%;max-height:230px;filter:drop-shadow(0 9px 14px #0009)}
+.brand-logo{display:block;object-fit:contain;filter:none}
+.fan{height:46%;max-height:min(250px,57cqw);filter:drop-shadow(0 17px 16px #0008)}
+.home .cta{border-radius:14px;background:linear-gradient(145deg,#ffe0a1,#ecc060 48%,#d39b35);border:1px solid #ffe5a0;color:#1a1711;box-shadow:0 3px 0 #926321,0 12px 28px #0006}
+.home .cta:before{opacity:.035}
+.home .cta.violet{background:linear-gradient(150deg,#273444,#171f2e);border-color:#506075;color:#f1f5f9;box-shadow:0 3px 0 #08101e,0 10px 20px #0007}
+.home .nav{border-color:#4e4434}
+.nav .ico,.nav button:first-child .ico,.nav button:last-child .ico{color:#e8c375}
+.round,.soft,.choice,.tag{background:linear-gradient(150deg,#2a3340,#151d28);border-color:#4e5764}
+.round.hot,.choice.on,.soft.on{background:#183d32;border-color:#55dca7;color:#83f9c7}
+#sheet{background:linear-gradient(145deg,#202a37,#101823);border-color:#52545a}
+input{background:#0c131e;border-color:#435264}
+.hue0{--paper:#ffc020;--rim:#b47c13;--ink:#ffe083}
+.hue1{--paper:#087bf3;--rim:#0758bc;--ink:#5abbff}
+.hue2{--paper:#ed293b;--rim:#bc1029;--ink:#ff7783}
+.hue3{--paper:#0ac76c;--rim:#078f46;--ink:#6aeea5}
+.hue4{--paper:#273445;--rim:#121923;--ink:#f5f0dc}
+.printed{background:#0a0d12;border-radius:7.5% / 5%;box-shadow:0 2px 0 #070a11,0 6px 12px #000a}
+.printed:before{display:none}
+.printed:after{background:linear-gradient(140deg,#ffffff12 0%,transparent 24%,transparent 78%,#ffffff08);box-shadow:none}
+.printed svg text{font-family:Power,Arial,sans-serif}
+.printed .card-marks{filter:drop-shadow(0 2px 1px #06070db3)}
+.table-mode .card.dim:not(.selected) .printed:after{background:#070b1216}
+.table-mode .card.can{box-shadow:0 -2px 0 #7cf2bc,0 -5px 12px #24d38a52}
+.table-mode .card.selected{box-shadow:0 0 0 2px #f8d46d,0 0 22px #f9ca5155}
+.table-mode .backface{background:#101218;border:1px solid #8e9196;box-shadow:0 3px 0 #a38e62,0 5px 0 #10141d,0 7px 0 #b39157,0 9px 0 #15181f,0 13px 20px #000a}
+.table-mode .backface:before{display:none}
+.table-mode .backface svg{width:100%;height:100%;position:absolute;inset:0}
+#cost{background:#111823;border-color:#c8a562;color:#ffdf9a}
+.orbit{background:radial-gradient(ellipse at center,#213b37 8%,#172c2e 55%,#0d1b22 69%,transparent 70%);border-color:#ad8b4a8a;box-shadow:inset 0 0 28px #0c151d,0 0 24px #0007;transform:none}
+.orbit:before{border:1px solid #b9985c42}
+.orbit:after{border:1px solid #d0a65823}
+.total{background:#111c28;border-color:#b3915d}
+.table-mode .card+.card{margin-left:calc(var(--cw)*-.54)}
+.table-mode .card:has(.hue4)+.card{margin-left:calc(var(--cw)*-.49)}
+/* Six-seat friend rooms retain touch targets, with 3-column lobby and
+   compact opposing portraits instead of a crowded 4-seat row. */
+.lobby>.logo{width:min(100%,260px);height:120px;margin-inline:auto}
+.lobby .room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lobby .room-grid>div{padding:9px 3px;min-height:72px;gap:3px;border:1px solid #485564;background:#16212f;border-radius:13px}
+.lobby .room-grid strong{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+.lobby .room-grid small{font-size:10px}
+.seat-choice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.seat-choice .choice{padding:5px;min-width:0;min-height:44px}
+.squad.many{gap:3px;min-height:78px}
+.squad.many .portrait{width:36px;height:36px}
+.squad.many .unit{margin:4px 0 7px}
+.squad.many .total{right:-8px;min-width:19px;line-height:16px;padding:0 3px;font-size:10px}
+.squad.many .player strong{max-width:100%;font-size:12px}
+.squad.many .player small{font-size:9px}
+@media(max-height:500px){.crest{max-height:158px}.squad.many{min-height:52px}.squad.many .portrait{width:26px;height:26px}.squad.many .player small{font-size:9px}.lobby>.logo{height:80px}}
+@media(max-height:354px) and (orientation:landscape){.squad.many{min-height:44px}.squad.many .portrait{width:22px;height:22px}.squad.many .player small{display:none}}
+/* Roulette reveals public draw cards one by one; never blocks input. */
+.roulette-show{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(45%,155px);aspect-ratio:120/182;pointer-events:none;filter:drop-shadow(0 9px 15px #000c)}
+.roulette-show .reveal-face{position:absolute;inset:0;opacity:0;animation:roulette-reveal var(--ms) ease both;animation-delay:var(--delay)}
+@keyframes roulette-reveal{0%{opacity:0;transform:translateY(-12px) scale(.86)}18%,80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(9px) scale(.96)}}
+.brand-logo{background:url(gold-logo.webp) center/contain no-repeat}

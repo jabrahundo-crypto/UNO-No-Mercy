@@ -31,7 +31,7 @@ final class NativeVoice {
             JSONObject o=new JSONObject(json);String own=o.optString("own");
             byte[] key=Base64.getDecoder().decode(o.optString("key"));if(!valid(own)||key.length!=32){clear();return;}
             Set<String> allowed=new HashSet<>();JSONArray ids=o.getJSONArray("allowed");
-            for(int i=0;i<Math.min(4,ids.length());i++){String id=ids.optString(i);if(valid(id)&&!own.equals(id))allowed.add(id);}
+            for(int i=0;i<Math.min(5,ids.length());i++){String id=ids.optString(i);if(valid(id)&&!own.equals(id))allowed.add(id);}
             Config old=config;
             boolean send=o.optBoolean("send"),listen=o.optBoolean("listen");
             if(old.own.equals(own)&&Arrays.equals(old.key,key)&&old.allowed.equals(allowed)&&old.send==send&&old.listen==listen){

@@ -13,7 +13,7 @@ public final class NativeWireCheck {
         check(Arrays.equals(plain,VoiceCodec.crypt(false,key,iv,"ABCDEFGHJKLMNPQR",9,encrypted)),"AES round-trip");
         check((VoiceCodec.pack(0)&255)==128&&VoiceCodec.unpack((byte)128)==0,"silence");
         check(VoiceCodec.unpack(VoiceCodec.pack(.7))>19000,"companding");
-        byte[] room=new byte[32];new SecureRandom().nextBytes(room);String url="wss://router.metapage.io/onu-room-v3-"+hex(room);
+        byte[] room=new byte[32];new SecureRandom().nextBytes(room);String url="wss://router.metapage.io/onu-room-v4-"+hex(room);
         CountDownLatch ready=new CountDownLatch(2),received=new CountDownLatch(2);
         String a="{\"test\":\"java-one\"}",b="{\"test\":\"java-two\"}";
         RoomWire x=new RoomWire(url,new RoomWire.Listener(){public void open(){ready.countDown();}public void text(String s){if(b.equals(s))received.countDown();}public void closed(){}});
