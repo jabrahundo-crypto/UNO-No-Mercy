@@ -312,8 +312,8 @@ h2{font-size:21px;line-height:1.45}h3{font-size:16px}small,.small{font-size:13px
 .printed:before{inset:3.1% 4.6%;border-radius:7% / 4.5%;background:linear-gradient(159deg,var(--paper) 36%,var(--rim) 100%);clip-path:none}
 .printed:after{background:none;box-shadow:none}
 .printed.wild-print:before{background:linear-gradient(160deg,#363a49,#151820 55%,#262b39)}
-.table-mode .card+.card{margin-left:calc(var(--cw)*-.50)}
-.table-mode .card:has(.hue4)+.card{margin-left:calc(var(--cw)*-.43)}
+.table-mode .card+.card{margin-left:calc(var(--cw)*-.58)}
+.table-mode .card:has(.hue4)+.card{margin-left:calc(var(--cw)*-.55)}
 .table-mode .card.dim:not(.selected) .printed:after{background:#0b102318}
 .table-mode .backface{background:#f7f9ff;border-radius:9%/6%}
 .table-mode .backface:before{inset:3.1% 4.6%;border-radius:7%/4.5%;background:linear-gradient(145deg,#df263b 0 10%,#111b34 10% 43%,#2946ad 43% 46%,#10182c 46% 73%,#20a85a 73% 78%,#f6cc26 78% 90%,#111b34 90%);box-shadow:none}

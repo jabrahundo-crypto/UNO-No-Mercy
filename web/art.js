@@ -128,7 +128,7 @@ function tableFace(c){
   const corner=mark?'<text x="27" y="39" font-size="'+(hit===10?24:30)+'" text-anchor="middle" stroke-width="2.5">'+mark+'</text>':stamp(symbol,28,30,.33);
   const center=num?'<text x="60" y="111" font-size="89" text-anchor="middle" stroke-width="5">'+mark+'</text>':
     hit?'<text x="60" y="98" font-size="'+(hit===10?58:74)+'" text-anchor="middle" stroke-width="5">'+mark+'</text>'+
-      (k==='turnFour'?stamp(arrowPair,60,120,.30):stamp(symbol,60,119,hit===10?.29:.34)):
+      (k==='turnFour'?stamp(arrowPair,60,114,.28):stamp(symbol,60,113,hit===10?.27:.30)):
       stamp(symbol,60,87,k==='roulette'?.85:.94);
   const unders=num&&['6','9'].includes(k)?'<path d="M43 121H77" stroke="#10121a" stroke-width="5" stroke-linecap="round"/><path d="M43 120H77" stroke="white" stroke-width="2.5" stroke-linecap="round"/>':'';
   const label=num?(k==='0'?'ROTATE':k==='7'?'SWAP':''):titles[k];
@@ -139,7 +139,7 @@ function tableFace(c){
     '<path d="M8 128L112 91V97L8 134Z" fill="#ffffff" opacity=".16"/>'+edge+
     '<g stroke="#11131a" stroke-width="3" fill="#fff" stroke-linejoin="round" stroke-linecap="round" font-family="Arial,sans-serif" font-weight="900" style="paint-order:stroke fill">'+
     center+corner+'<g transform="rotate(180 60 91)">'+corner+'</g></g>'+unders+
-    (label?'<rect x="18" y="142" width="84" height="12" rx="5" fill="#11131a" opacity=".82"/><text x="60" y="151" fill="white" text-anchor="middle" font-size="'+(label.length>10?8:9)+'" font-weight="800" letter-spacing=".3">'+label+'</text>':'')+
+    (label?'<rect x="17" y="129" width="86" height="11" rx="5" fill="#11131a" opacity=".82"/><text x="60" y="137" fill="white" text-anchor="middle" font-size="'+(label.length>10?8:9)+'" font-weight="800" letter-spacing=".3">'+label+'</text>':'')+
     '</svg></span>';
   faces.set(key,svg);return svg;
 }
