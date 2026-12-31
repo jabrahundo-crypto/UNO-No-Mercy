@@ -130,9 +130,9 @@ jobs:
           echo no | avdmanager create avd -f -n uno -k "$img" -p "$dest" -d pixel_4
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$dest" > "$ANDROID_AVD_HOME/uno.ini"
           if [ ! -w /dev/kvm ]; then sudo chgrp "$(id -gn)" /dev/kvm; sudo chmod g+rw /dev/kvm; fi
-          emulator -avd uno -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu swiftshader -feature -Vulkan -cores 2 -memory 3072 > native-test/emulator.log 2>&1 &
+          emulator -avd uno -no-window -no-boot-anim -no-snapshot -no-audio -accel on -gpu off -feature -Vulkan -cores 2 -memory 3072 > native-test/emulator.log 2>&1 &
           emu=$!
-          trap 'adb logcat -d -v brief > native-test/logcat.txt || true; tail -30 native-test/emulator.log || true; adb emu kill || true' EXIT
+          trap 'timeout 12 adb logcat -d -v brief > native-test/logcat.txt || true; tail -30 native-test/emulator.log || true; timeout 8 adb emu kill || true' EXIT
           adb start-server
           for n in $(seq 1 80); do
             kill -0 "$emu"
