@@ -28,6 +28,48 @@ public final class GameActivity extends Activity {
     private static final String RELEASES = "https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/";
     private WebView game;
     private RoomBridge roomBridge;
+    private android.speech.tts.TextToSpeech announcer;
+    private boolean canSpeak;
+    private long lastCall;
+    public final class GameFeedback {
+        @JavascriptInterface public void prepare() {
+            runOnUiThread(()->{
+                if(announcer!=null||!visible||isDestroyed())return;
+                try {
+                    announcer=new android.speech.tts.TextToSpeech(GameActivity.this,status->{
+                        if(status!=android.speech.tts.TextToSpeech.SUCCESS||announcer==null)return;
+                        try {
+                            for(android.speech.tts.Voice v:announcer.getVoices()){
+                                if(!v.isNetworkConnectionRequired() && "en".equals(v.getLocale().getLanguage())
+                                  && !v.getFeatures().contains("notInstalled") && announcer.setVoice(v)==0){
+                                    canSpeak=true;break;
+                                }
+                            }
+                        } catch(RuntimeException ignored){}
+                    });
+                } catch(RuntimeException ignored){}
+            });
+        }
+        @JavascriptInterface public void callUno(int volume){
+            runOnUiThread(()->{
+                long now=android.os.SystemClock.elapsedRealtime();
+                if(!canSpeak||announcer==null||!visible||volume<=0||now-lastCall<900)return;
+                lastCall=now;
+                Bundle b=new Bundle();
+                b.putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME,Math.min(1f,volume/100f));
+                announcer.speak("Uno!",android.speech.tts.TextToSpeech.QUEUE_FLUSH,b,"uno");
+            });
+        }
+        @JavascriptInterface public void pulse(boolean strong){
+            runOnUiThread(()->{
+                if(!visible)return;
+                try {
+                    android.os.Vibrator v=getSystemService(android.os.Vibrator.class);
+                    if(v!=null && v.hasVibrator())v.vibrate(android.os.VibrationEffect.createOneShot(strong?38:12,-1));
+                } catch(RuntimeException ignored){}
+            });
+        }
+    }
     private UpdateBridge updateBridge;
     private PermissionRequest asking;
     private volatile boolean visible;
@@ -99,6 +141,7 @@ public final class GameActivity extends Activity {
         game.addJavascriptInterface(roomBridge,"AndroidRoom");
         updateBridge=new UpdateBridge(this);
         game.addJavascriptInterface(updateBridge,"AndroidUpdate");
+        game.addJavascriptInterface(new GameFeedback(),"AndroidFeedback");
         s.setDomStorageEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -235,6 +278,8 @@ public final class GameActivity extends Activity {
         if(updateBridge!=null)updateBridge.dispose();
         game.removeJavascriptInterface("AndroidUpdate");
         game.removeJavascriptInterface("AndroidRoom");
+        game.removeJavascriptInterface("AndroidFeedback");
+        if(announcer!=null){announcer.shutdown();announcer=null;}
         game.destroy();
         super.onDestroy();
     }

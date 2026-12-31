@@ -30,6 +30,14 @@ async def test():
         Path('out/screens').mkdir(parents=True,exist_ok=True)
         p=await device(390,844)
         assert await p.locator('.home .logo').get_attribute('aria-label')=='UNO Power House'
+        await click(p,'settings')
+        await click(p,'motion2')
+        await click(p,'shake')
+        await p.locator('[data-level=musicVol]').fill('18')
+        await p.screenshot(path='out/screens/mix.png',animations='disabled')
+        await click(p,'close')
+        await p.reload()
+        assert await p.evaluate('opt.quality===2 && !opt.shake && opt.musicVol===18')
         await click(p,'profile')
         await p.locator('#name').fill('রানা')
         assert await p.locator('.avatar-grid .avatar').count()==9
@@ -87,6 +95,15 @@ async def test():
                 ].map(([kind,clan],i)=>({kind,clan,id:600+i})); game.clan=0; game.pile=[{kind:'9',clan:0,id:720}];
                 seen='';refresh()}""")
                 await p.screenshot(path='out/screens/table.png',animations='disabled')
+                await p.wait_for_function('()=>Encore.playing()')
+                await p.evaluate("()=>{Encore.duck(true);Encore.sound('ten');Encore.burst('ten',document.querySelector('#top'))}")
+                await p.wait_for_timeout(140)
+                await p.locator('.impact b').first.wait_for()
+                await p.screenshot(path='out/screens/impact.png')
+                assert await p.evaluate("Encore.ducked()")
+                await p.evaluate("Encore.duck(false)")
+                await p.locator('.impact').first.wait_for(state='detached')
+                print('PASS audio decode, soundtrack, ducking, animated bursts and preferences')
                 await click(p,'handview')
                 assert await p.locator('.hand-tile').count()==7
                 assert await p.locator('.hand-tile.available').count()==4
@@ -207,21 +224,21 @@ async def test():
         q=await device(390,844)
         assert await q.evaluate("isNewer('v1.10.0') && !isNewer('1.0.0') && !isNewer('v9-beta')")
         await q.unroute('https://api.github.com/**')
-        bad={'tag_name':'v1.5.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.5.0/ONUPowerHouse-1.0.0.apk")]}
+        bad={'tag_name':'v1.6.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.6.0/ONUPowerHouse-1.0.0.apk")]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=bad,headers={'Access-Control-Allow-Origin':'*'}))
         await q.evaluate("checkUpdate()")
         await q.wait_for_function("()=>!checking")
         assert await q.evaluate("!latest && !document.querySelector('#sheet a')")
         await q.unroute('https://api.github.com/**')
-        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.5.0/UNOPowerHouse-1.5.0.apk'
-        data={'tag_name':'v1.5.0','assets':[dict(name='UNOPowerHouse-1.5.0.apk',browser_download_url=url)]}
+        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.6.0/UNOPowerHouse-1.6.0.apk'
+        data={'tag_name':'v1.6.0','assets':[dict(name='UNOPowerHouse-1.6.0.apk',browser_download_url=url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()
         assert await q.locator('#sheet a').get_attribute('href')==url
         await q.unroute('https://api.github.com/**')
         fallback_url=url.replace('UNOPowerHouse','ONUPowerHouse')
-        fallback={'tag_name':'v1.5.0','assets':[dict(name='ONUPowerHouse-1.5.0.apk',browser_download_url=fallback_url)]}
+        fallback={'tag_name':'v1.6.0','assets':[dict(name='ONUPowerHouse-1.6.0.apk',browser_download_url=fallback_url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=fallback,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()
@@ -237,7 +254,7 @@ async def test():
         await q.wait_for_function("()=>!checking")
         assert await q.evaluate("!latest")
         await q.unroute('https://api.github.com/**')
-        signed={**data,'body':'New card art and in-app updater','assets':[dict(name='UNOPowerHouse-1.5.0.apk',browser_download_url=url,digest='sha256:'+'a'*64,size=2048000)]}
+        signed={**data,'body':'New card art and in-app updater','assets':[dict(name='UNOPowerHouse-1.6.0.apk',browser_download_url=url,digest='sha256:'+'a'*64,size=2048000)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=signed,headers={'Access-Control-Allow-Origin':'*'}))
         await q.evaluate('checkUpdate()')
         await q.locator('[data-do=downloadupdate]').wait_for()

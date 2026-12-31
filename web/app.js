@@ -9,8 +9,9 @@ const cta=(id,label,k,cls='')=>'<button class="cta '+cls+'" data-do="'+id+'">'+(
 const store=(key,value)=>{try {if(value===null) localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value));}catch{}};
 const load=(key,fallback)=>{try {return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 const opt=Object.assign({name:'Player',avatar:0,sound:true,swaps:true,light:matchMedia('(prefers-reduced-motion: reduce)').matches,auto:true,
-  wins:0,games:0,score:0,history:[]},load('onu-profile',{}));
+  fxVol:72,musicVol:23,quality:1,haptic:true,shake:true,wins:0,games:0,score:0,history:[]},load('onu-profile',{}));
 if(!Number.isInteger(opt.avatar)||opt.avatar<0||opt.avatar>=9)opt.avatar=0;
+for(const key of ['fxVol','musicVol','quality'])opt[key]=Math.max(0,Math.min(key==='quality'?2:100,Number(opt[key])||0));
 function save(){store('onu-profile',opt);document.body.classList.toggle('light',opt.light);}
 save();
 let armed=false;
@@ -26,19 +27,24 @@ function toast(value) {
 function unlock() {
   try {
     if(!ac) ac=new AudioContext();
+    Encore.init();
     if(ac.state==='suspended') ac.resume().catch(()=>{});
   } catch {}
 }
-// Short tactile cues only. No recorded media or background soundtrack.
-function fx(power=0) {
-  if(!opt.sound || !ac || ac.state!=='running') return;
-  const gain=ac.createGain(), osc=ac.createOscillator(), now=ac.currentTime;
-  gain.gain.setValueAtTime(.055,now);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+(power ? .23 : .09));
-  osc.frequency.setValueAtTime(power?330:530,now);
-  osc.frequency.exponentialRampToValueAtTime(power?53:220,now+(power ? .18 : .06));
-  osc.connect(gain).connect(ac.destination);osc.start();osc.stop(now+.28);
+function fx(){Encore.sound('tap');}
+function mixPanel(){
+  const slider=(key,title)=>'<label>'+title+'<output>'+bn(opt[key])+'%</output><input aria-label="'+title+'" type="range" min="0" max="100" value="'+opt[key]+'" data-level="'+key+'"></label>';
+  return '<div class="mix-panel">'+slider('fxVol','সাউন্ড ইফেক্ট')+slider('musicVol','ব্যাকগ্রাউন্ড মিউজিক')+
+    '<strong>অ্যানিমেশন</strong><div class="motion-options">'+['কম','মাঝারি','আল্ট্রা'].map((t,i)=>'<button class="soft" data-do="motion'+i+'" aria-pressed="'+((opt.light?0:opt.quality)===i)+'">'+t+'</button>').join('')+'</div>'+
+    '<small>ভয়েস চ্যাটে কেউ কথা বললে গেমের আওয়াজ নিজে থেকেই কমে যাবে।</small></div>';
 }
+sheet.addEventListener('input',e=>{
+  const key=e.target.dataset.level;
+  if(!['fxVol','musicVol'].includes(key))return;
+  opt[key]=Number(e.target.value);e.target.previousElementSibling.textContent=bn(opt[key])+'%';
+  save();Encore.levels();
+});
+sheet.addEventListener('change',e=>{if(e.target.dataset.level==='fxVol'){unlock();fx();}});
 function openPanel(id,name,content,exit='close') {
   panel=id;
   sheet.dataset.panel=id;
@@ -54,7 +60,7 @@ function home(){
   hide();clearTimeout(aiTimer);clearInterval(clock);stopMeters();
   if(online) online.close();
   pending='';cancelSwipe?.();cancelSwipe=null;
-  online=null;game=null;people=[];seat=0;epoch=0;final=false;scene='home';
+  online=null;game=null;people=[];seat=0;epoch=0;final=false;scene='home';Encore.reset();
   chat=[];unread=0;seen='';selected=null;charged=false;
   app.innerHTML='<div class="home"><header class="between head">'+
     '<button data-do="profile" class="profile">'+portrait(opt.avatar)+'<div><strong>'+esc(opt.name)+'</strong><small>'+icon('cup')+bn(opt.wins)+' জয়</small></div>'+icon('edit')+'</button>'+
@@ -97,7 +103,7 @@ function updateControls(){
 function settings(){
   const toggle=(key,label)=>'<div class="between setting">'+label+'<button role="switch" aria-label="'+label+'" aria-checked="'+opt[key]+'" class="switch '+(opt[key]?'on':'')+'" data-do="'+key+'"></button></div>';
   openPanel('settings','সেটিংস','<div class="stack"><div>'+
-    toggle('sound','গেমের সাউন্ড')+toggle('light','কম অ্যানিমেশন')+toggle('auto','স্বয়ংক্রিয় আপডেট চেক')+
+    toggle('sound','গেমের সাউন্ড')+mixPanel()+toggle('haptic','ভাইব্রেশন')+toggle('shake','স্ক্রিন শেক')+toggle('auto','স্বয়ংক্রিয় আপডেট চেক')+
     '</div><div class="summary"><div class="between"><strong>UNO Power House</strong><small>Live Update</small></div><div id="update-controls">'+updateControls()+'</div></div>'+
     (androidUpdater()?'<div class="summary"><strong>লাইভ রুম নোটিফিকেশন</strong><p class="small">ব্যাকগ্রাউন্ড ভয়েস চালু থাকবে। Android-এর বাধ্যতামূলক মাইক নির্দেশক থাকবে; নোটিফিকেশন পছন্দ ফোনে পরিবর্তন করা যায়।</p><button class="soft" data-do="voicenotifications">নোটিফিকেশন সেটিংস</button></div>':'')+'</div>');
 }
@@ -365,7 +371,7 @@ function mount() {
     '<div class="between self" id="self"></div>'+
     '<div class="hand" id="hand"><div class="spread"></div></div>'+
     '<div id="control" class="between"></div></div>';
-  cancelSwipe=swipe();
+  cancelSwipe=swipe();Encore.reset();
   if(online) monitor();
 }
 function toolbar(){
@@ -425,11 +431,11 @@ function refresh(){
   const key=epoch+'-'+s.revision+'-'+!!interrupted();
   if(seen!==key)armed=false;
   toolbar();players();
-  if(seen===key)return;
+  if(seen===key){Encore.update(s);return;}
   const first=!seen;
   seen=key;
   charged=false;selected=null;
-  if(!first && s.last) fx(Arena.power(Arena.top(s)));
+
   if(['wild','swap','roulette','handview'].includes(panel)) hide();
   const c=Arena.top(s);
   $('#top').innerHTML=paint(c);
@@ -457,6 +463,7 @@ function refresh(){
     (s.debt?' <span class="red">+'+bn(s.debt)+' আক্রমণ</span>':'')+'</strong><small>'+esc(moveText())+'</small>';
   if(interrupted()) $('.status').innerHTML='<strong class="gold">'+(online.departing?'হোস্ট বদল হচ্ছে…':'আবার সংযোগ হচ্ছে…')+'</strong><small>অ্যাপ খোলা রাখুন</small>';
   renderHand();
+  Encore.update(s);
   if(s.roulette && myTurn() && !panel) chooseColor(true);
   if(!online) {
     resume=s.winner<0?s:null;store('onu-offline-v1',resume);
@@ -467,7 +474,7 @@ function refresh(){
     if(s.winner===seat) {opt.score+=s.points;opt.wins++;}
     opt.history.unshift({mode:online?'অনলাইন':'অফলাইন',size:people.length,winner:people[s.winner].name});
     opt.history=opt.history.slice(0,8);save();
-    winScreen();
+    winScreen();Encore.victory();
   }
 }
 function schedule(){
@@ -710,7 +717,7 @@ function voices(){
 }
 let probes=new Map();
 function stopMeters(){
-  clearInterval(voiceMeter);voiceMeter=null;
+  clearInterval(voiceMeter);voiceMeter=null;Encore.duck(false);
   probes.forEach(p=>p.src.disconnect());
   probes.clear();
 }
@@ -736,12 +743,14 @@ function monitor(){
       if(entry){entry.an.getByteTimeDomainData(entry.buf);active=entry.buf.some(n=>Math.abs(128-n)>6);}
       $('[data-unit="'+i+'"] .portrait')?.classList.toggle('talking',active);
     });
+    Encore.duck(!!online.local||!!document.querySelector('.portrait.talking')||(!online.relay&&people.some(p=>p.mic)));
   },145);
 }
 window.pauseVoice=()=>{
   if(online?.local || online?.starting) online.microphone(false);
 };
 document.addEventListener('visibilitychange',()=>{
+  Encore.levels();
   if(document.hidden){if(!online?.native)pauseVoice();clearTimeout(aiTimer);}
   else {schedule();if(online){online.mix();if(online.native)online.tick();}}
 });
@@ -791,9 +800,16 @@ document.addEventListener('click',async e=>{
   else if(k==='installupdate')installUpdate();
   else if(k==='cancelupdate'){window.AndroidUpdate?.cancel();syncDownload();}
   else if(k==='voicenotifications'){try{window.AndroidUpdate?.voiceNotifications();}catch{toast('ফোনের সেটিংস থেকে নোটিফিকেশন পরিবর্তন করুন।');}}
-  else if(['sound','light','auto'].includes(k)){
-    opt[k]=!opt[k];save();
-    if(panel==='settings')settings();else home();
+  else if(/^motion[012]$/.test(k)){
+    opt.quality=+k.slice(-1);opt.light=!opt.quality;save();
+    all('.motion-options button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.do===k)));
+  }
+  else if(['sound','haptic','shake','auto'].includes(k)){
+    opt[k]=!opt[k];save();Encore.levels();
+    if(panel==='settings'){
+      b.classList.toggle('on',opt[k]);b.setAttribute('aria-checked',String(opt[k]));
+      if(k==='haptic'&&opt.haptic)navigator.vibrate?.(18);
+    }else home();
     if(k==='auto'&&opt.auto)checkUpdate();
   }
   else if(k==='rules')rules();
