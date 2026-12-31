@@ -548,3 +548,5 @@ input{background:#0c131e;border-color:#435264}
 #self button{position:relative;z-index:2}
 #sheet[data-panel=settings]>header{position:sticky;top:-20px;z-index:3;background:#162f43;margin:-20px -20px 6px;padding:13px 20px;border-bottom:1px solid #364f64}
 .impact,.impact *{pointer-events:none!important}
+#control .pass-turn{min-height:44px;padding:7px 18px;background:#1c3b51;border:1px solid #5f95ad;color:#d3efff}
+@media(max-height:390px) and (orientation:landscape){#control .pass-turn{min-height:35px;padding:6px 10px}}

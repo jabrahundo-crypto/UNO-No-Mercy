@@ -208,3 +208,20 @@ test('Gold deck has 168 cards; older deck/state remains playable and identity-st
   const six=G.startTable(6,rng(25));assert.ok(G.validState(six,6));
   const view=G.view(six,5);assert.equal(view.players[5].hand.length,7);assert.ok(G.validView(view,5,6));
 });
+
+test('pass only a blocked normal turn, with hidden hands and reverse order',()=>{
+  for(const legacy of [false,true]){
+    const s=G.startTable(4,rng(431),legacy);
+    s.players[0].hand=[{kind:'5',clan:1,id:20}];s.clan=0;s.pile=[{kind:'3',clan:0,id:44}];
+    const pass={type:'pass',rev:0};
+    for (const change of [{debt:6},{roulette:true},{drawn:20},{clan:1},{winner:2}]){
+      const copy={...s,...change},before=JSON.stringify(copy);
+      assert(!G.canPass(copy));assert(!G.act(copy,0,pass));assert.equal(JSON.stringify(copy),before);
+    }
+    s.players[0].hand.push({kind:'ten',clan:4,id:900});assert(!G.act(s,0,pass));s.players[0].hand.pop();
+    s.players[1].out=true;s.direction=-1;s.players[3].out=true;
+    const cards=JSON.stringify([s.draw,s.pile,s.players]);assert(G.canPass(s)&&G.canTake(s));
+    assert(!G.act(s,1,pass));assert(G.act(s,0,pass));assert.equal(s.turn,2);
+    assert.equal(s.revision,1);assert(!G.act(s,2,pass));assert.equal(JSON.stringify([s.draw,s.pile,s.players]),cards);
+  }
+});

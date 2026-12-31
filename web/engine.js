@@ -70,6 +70,11 @@
     if(s.debt) return power(c)>0 && power(c)>=power(top(s));
     return c.clan===4 || c.clan===s.clan || c.kind===top(s).kind;
   }
+  function canPass(s) {
+    const p=s.players[s.turn];
+    return s.winner<0 && !!p && !p.out && p.hand.length>0 && !s.debt && !s.roulette &&
+      s.drawn==null && !p.hand.some(c=>legal(s,c));
+  }
   function canTake(s) {
     return s.winner<0 && (s.mode!=='table' || (!s.roulette && (s.debt>0 ||
       !s.players[s.turn].hand.some(c=>legal(s,c)))));
@@ -226,6 +231,14 @@
     if(i!==s.turn) return false;
     const p = s.players[i];
     if (!p || p.out) return false;
+    if(a.type==='pass'){
+      if(!canPass(s))return false;
+      // Keep the old snapshot vocabulary so older guests can follow the turn.
+      s.last={type:'take',by:i,n:0,pass:true};
+      if(s.mode==='table')s.call=-1;
+      s.turn=next(s);s.revision++;
+      return true;
+    }
     if(s.mode==='table') return tableAct(s,i,a,random);
     const last = {by:i, type:a.type, n:0};
     let skip = false;
@@ -361,7 +374,7 @@
           canonical[c.id].kind===c.kind && canonical[c.id].clan===c.clan);
     } catch { return false; }
   }
-  const api = {validState, TABLE_LIMIT, MAX_TABLE_SEATS, GOLD_TABLE_SIZE, tableDeck, startTable, canTake, validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
+  const api = {validState, TABLE_LIMIT, MAX_TABLE_SEATS, GOLD_TABLE_SIZE, tableDeck, startTable, canPass, canTake, validView, LIMIT, MAX_CHARGE, deck, start, act, choose, view, top, full, power, legal, isNumber};
   if (typeof module !== 'undefined') module.exports = api;
   else root.Arena = api;
 })(globalThis);

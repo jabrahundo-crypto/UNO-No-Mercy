@@ -380,7 +380,7 @@
       if(l.slot<0 || l.dead) return;
       if(!deliver(l,{t:'sync',people:this.people,seat:l.slot,lead:this.seat,ticket:this.tickets[l.slot],
           address:this.address,epoch:this.epoch,wait:Math.max(0,this.countdown-Date.now()),
-          state:this.state?Arena.view(this.state,l.slot):null})) {
+          state:this.state?{...Arena.view(this.state,l.slot),passEnabled:true}:null})) {
         setTimeout(()=>this.drop(l),0);
       }
     }
