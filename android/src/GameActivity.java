@@ -83,12 +83,16 @@ public final class GameActivity extends Activity {
         cover.setOrientation(LinearLayout.VERTICAL);
         cover.setGravity(Gravity.CENTER);
         cover.setClickable(true);
-        cover.setBackgroundColor(0xff090d22);
+        android.graphics.drawable.GradientDrawable field=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff154448,0xff061720,0xff040b16});
+        field.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        field.setGradientRadius(getResources().getDisplayMetrics().widthPixels*.92f);
+        cover.setBackground(field);
         cover.setPadding(dp(20), dp(20), dp(20), dp(20));
         ImageView icon=new ImageView(this);
         icon.setImageResource(getResources().getIdentifier("mark","drawable",getPackageName()));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        cover.addView(icon,dp(96),dp(96));
+        cover.addView(icon,dp(128),dp(128));
         TextView title=new TextView(this);
         title.setText("UNO POWER HOUSE");
         title.setTextSize(22);
@@ -102,9 +106,14 @@ public final class GameActivity extends Activity {
         cover.addView(title,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(70)));
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
-        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff8f81ff));
+        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffffc756));
         bar.setContentDescription("গেম চালু হচ্ছে");
-        cover.addView(bar,dp(148),dp(6));
+        cover.addView(bar,dp(176),dp(4));
+        if(android.animation.ValueAnimator.areAnimatorsEnabled()){
+            icon.setScaleX(.82f);icon.setScaleY(.82f);
+            icon.animate().scaleX(1f).scaleY(1f).setDuration(330).start();
+            title.setTranslationY(dp(9));title.animate().translationY(0).setDuration(300).start();
+        }
         frame.addView(cover,FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT);
         setContentView(frame);
     }

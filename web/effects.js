@@ -47,11 +47,18 @@ const Encore=(()=>{
       amp.gain.exponentialRampToValueAtTime(.0001,start+d);
       tone.connect(amp).connect(effects);src.start(start);src.stop(start+d+.015);
     }
-    const bass=(v,t=0)=>hit(168,44,.43,v,t);
+    const mode=opt.bass??1;
+    const bass=(v,t=0)=>{
+      hit(176,48,.39,v*[.48,1,1.16][mode],t);
+      if(mode>0)hit(292,94,.22,v*(mode===2?.36:.23),t+.009,'triangle');
+      if(mode===2)hit(1080,220,.25,.18,t+.035,'noise');
+    };
+    if(kind==='lift'){hit(410,835,.10,.095);hit(700,4200,.095,.15,0,'noise');return;}
+    if(kind==='open'){hit(590,4300,.26,.34,0,'noise');hit(300,160,.19,.22,.03);bass(.27,.06);return;}
     if(kind==='pass'){hit(2600,410,.17,.22,0,'noise');return;}
     if(kind==='tap'){hit(660,360,.065,.083);return;}
-    if(kind==='start'){[0,.22,.44].forEach((t,i)=>hit(524+i*180,410+i*200,.14,.14,t));return;}
-    if(kind==='win'){[0,.09,.19,.29,.38].forEach(t=>{hit(1250,6700,.38,.17,t,'noise');hit(540+t*1640,1100+t*2000,.48,.12,t)});return;}
+    if(kind==='start'){bass(.35,.44);for(let j=0;j<6;j++)hit(5100,950,.12,.18,j*.075,'noise');[0,.22,.44].forEach((t,i)=>hit(524+i*180,410+i*200,.14,.14,t));return;}
+    if(kind==='win'){bass(.56);bass(.29,.32);[0,.09,.19,.29,.38].forEach(t=>{hit(1250,6700,.38,.17,t,'noise');hit(540+t*1640,1100+t*2000,.48,.12,t)});return;}
     if(kind==='uno'){
       window.AndroidFeedback?.callUno(Math.round(opt.fxVol*(ducked?.2:1)));
       hit(480,1020,.25,.15);hit(970,1540,.25,.1,.11);return;}
@@ -70,6 +77,9 @@ const Encore=(()=>{
       const big=kind==='ten'||kind==='nova';
       bass(big?.72:.48,.045);hit(1600,90,big?.8:.41,.59,.04,'noise');
       if(big||kind==='out')bass(.36,.18);
+      if(big&&mode>0){hit(7200,130,.57,.42,.005,'noise');hit(270,91,.35,.23,.16,'triangle');}
+      if(kind==='double')hit(650,210,.12,.18,.08);
+      if(kind==='six')hit(355,69,.43,.23,.12,'triangle');
       if(kind==='six'||kind==='out')for(let j=0;j<5;j++)hit(7100,320,.13,.41,j*.056,'noise');
       if(kind==='quad')hit(340,78,.42,.21,.06,'triangle');
     }
@@ -130,6 +140,9 @@ const Encore=(()=>{
       if(first&&s.revision===0){
         sound('start');
         if(!reduced()){
+          Array.from(document.querySelectorAll('.spread .card')).slice(0,10).forEach((card,i)=>{
+            animate(card.firstElementChild,[{opacity:.08,transform:'translate(36px,-18px) rotate(8deg) scale(.84)'},{opacity:1,transform:'none'}],208,i*40);
+          });
           const el=document.createElement('div');el.className='ready-count';el.setAttribute('aria-hidden','true');
           el.innerHTML='<b>৩</b><b>২</b><b>১</b>';$('.table').append(el);
           opening=setTimeout(()=>el.remove(),690);

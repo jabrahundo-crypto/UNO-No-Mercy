@@ -38,6 +38,30 @@ async def test():
         await click(p,'close')
         await p.reload()
         assert await p.evaluate('opt.quality===2 && !opt.shake && opt.musicVol===18')
+        await click(p,'studio')
+        await p.locator('[data-part=theme][data-value="2"]').click()
+        await p.locator('[data-part=scale][data-value="2"]').click()
+        await p.locator('[data-part=finish][data-value="2"]').click()
+        await p.locator('[data-part=sort][data-value="2"]').click()
+        await p.locator('[data-part=bass][data-value="2"]').click()
+        await p.screenshot(path='out/screens/studio.png',animations='disabled')
+        await click(p,'close')
+        await p.reload()
+        assert await p.evaluate('[opt.theme,opt.scale,opt.finish,opt.sort,opt.bass].every(n=>n===2)')
+        await click(p,'offline')
+        await click(p,'start')
+        await check(p,['.head','#opponents','#top','#pile','#self','#control'])
+        await p.screenshot(path='out/screens/ruby.png',animations='disabled')
+        await p.locator('.gamelabel').click()
+        await click(p,'resetlook')
+        await click(p,'close')
+        await click(p,'leave')
+        await click(p,'home')
+        await p.locator('.fan button').last.click()
+        await p.locator('.detail-face .wild-print').wait_for()
+        await click(p,'close')
+        await p.locator('.home').wait_for()
+        print('PASS custom table, persistent appearance, deck preview, in-match reset')
         await click(p,'profile')
         await p.locator('#name').fill('রানা')
         assert await p.locator('.avatar-grid .avatar').count()==9
@@ -179,6 +203,10 @@ async def test():
         code=await p.locator('.code').inner_text()
         assert await p.locator('.room-grid>div').count()==6
         await p.screenshot(path='out/screens/room-six.png',animations='disabled')
+        await p.locator('.room-deck').click()
+        assert await p.locator('.catalog .printed').count()==68
+        await click(p,'close')
+        assert await p.locator('.code').inner_text()==code
         await p.evaluate('goBack()')
         await p.locator('[data-panel=exitroom]').wait_for()
         await click(p,'close')
@@ -232,21 +260,21 @@ async def test():
         q=await device(390,844)
         assert await q.evaluate("isNewer('v1.10.0') && !isNewer('1.0.0') && !isNewer('v9-beta')")
         await q.unroute('https://api.github.com/**')
-        bad={'tag_name':'v1.6.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.6.0/ONUPowerHouse-1.0.0.apk")]}
+        bad={'tag_name':'v1.7.0','assets':[dict(name='ONUPowerHouse-1.0.0.apk',browser_download_url="https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.7.0/ONUPowerHouse-1.0.0.apk")]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=bad,headers={'Access-Control-Allow-Origin':'*'}))
         await q.evaluate("checkUpdate()")
         await q.wait_for_function("()=>!checking")
         assert await q.evaluate("!latest && !document.querySelector('#sheet a')")
         await q.unroute('https://api.github.com/**')
-        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.6.0/UNOPowerHouse-1.6.0.apk'
-        data={'tag_name':'v1.6.0','assets':[dict(name='UNOPowerHouse-1.6.0.apk',browser_download_url=url)]}
+        url='https://github.com/jabrahundo-crypto/UNO-No-Mercy/releases/download/v1.7.0/UNOPowerHouse-1.7.0.apk'
+        data={'tag_name':'v1.7.0','assets':[dict(name='UNOPowerHouse-1.7.0.apk',browser_download_url=url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()
         assert await q.locator('#sheet a').get_attribute('href')==url
         await q.unroute('https://api.github.com/**')
         fallback_url=url.replace('UNOPowerHouse','ONUPowerHouse')
-        fallback={'tag_name':'v1.6.0','assets':[dict(name='ONUPowerHouse-1.6.0.apk',browser_download_url=fallback_url)]}
+        fallback={'tag_name':'v1.7.0','assets':[dict(name='ONUPowerHouse-1.7.0.apk',browser_download_url=fallback_url)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=fallback,headers={'Access-Control-Allow-Origin':'*'}))
         await q.reload()
         await q.locator('#sheet a').wait_for()
@@ -262,7 +290,7 @@ async def test():
         await q.wait_for_function("()=>!checking")
         assert await q.evaluate("!latest")
         await q.unroute('https://api.github.com/**')
-        signed={**data,'body':'New card art and in-app updater','assets':[dict(name='UNOPowerHouse-1.6.0.apk',browser_download_url=url,digest='sha256:'+'a'*64,size=2048000)]}
+        signed={**data,'body':'New card art and in-app updater','assets':[dict(name='UNOPowerHouse-1.7.0.apk',browser_download_url=url,digest='sha256:'+'a'*64,size=2048000)]}
         await q.route('https://api.github.com/**',lambda r:r.fulfill(json=signed,headers={'Access-Control-Allow-Origin':'*'}))
         await q.evaluate('checkUpdate()')
         await q.locator('[data-do=downloadupdate]').wait_for()

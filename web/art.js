@@ -58,7 +58,29 @@ const crestArt='<g stroke-linejoin="round"><path d="M9 36L43 23 59 84 29 94Z" fi
  '<path d="M37 12H80L74 81H43Z" fill="#dca122" stroke="#ffe18b" stroke-width="5"/><path d="M42 18H75L58 34Z" fill="#fff277"/><path d="M42 18L58 34 45 75Z" fill="#ffcb39"/><path d="M75 18L71 75 58 34Z" fill="#e9a51b"/>'+
  '<path d="M24 58L45 70 58 32 71 70 93 58 78 88 64 83 58 93 52 83 38 88Z" fill="#d5901c" stroke="#141019" stroke-width="4"/>'+
  '<path d="M26 60L46 73 58 38 70 73 90 60 76 84 65 80 58 89 51 80 40 84Z" fill="#ffce42"/><path d="M58 38V74L46 73Z M26 60L40 84 46 73Z M90 60L76 84 70 73Z" fill="#fff39e"/><path d="M58 74L70 73 76 84 65 80 58 89Z" fill="#c77a0c"/></g>';
-const logo='<div class="logo brand-logo" role="img" aria-label="UNO Power House"></div>';
+// The wordmark is drawn as paths so the first frame doesn't wait for a font.
+const speedWing='<path d="M4 55L156 79 135 116 46 101 20 83 100 92 22 73Z" fill="url(#gilt)" stroke="#05121a" stroke-width="4"/><path d="M55 109L132 119 138 139 80 128Z" fill="#ea9038"/>';
+const lettering='M0 0H34V65L40 71H63L69 65V0H103V74L82 96H20L0 75Z M114 0H147L186 49V0H219V96H187L147 46V96H114Z M251 0H325L345 20V75L324 96H251L230 75V21Z M271 25L264 32V64L271 71H304L311 64V32L304 25Z';
+const logo=`<svg class="logo brand-logo" viewBox="0 0 480 250" role="img" aria-label="UNO Power House">
+<defs>
+<linearGradient id="gilt" x2="0" y2="1"><stop stop-color="#fff7b5"/><stop offset=".35" stop-color="#ffcd47"/><stop offset=".62" stop-color="#ff9713"/><stop offset="1" stop-color="#ffdc66"/></linearGradient>
+<linearGradient id="ivory" x2=".1" y2="1"><stop stop-color="#fff"/><stop offset=".53" stop-color="#fffef2"/><stop offset=".54" stop-color="#e1eaf2"/><stop offset="1" stop-color="#b6cde0"/></linearGradient>
+</defs>
+${speedWing}<g transform="translate(480 0) scale(-1 1)">${speedWing}</g>
+<path d="M105 87L127 39 182 24 217 74 199 100Z" fill="#ff4153" stroke="#161721" stroke-width="8"/>
+<path d="M375 87L353 39 298 24 263 74 281 100Z" fill="#199bff" stroke="#161721" stroke-width="8"/>
+<path d="M165 92L150 28 210 52 240 6 270 52 330 28 311 95Z" fill="url(#gilt)" stroke="#071421" stroke-width="8" stroke-linejoin="round"/>
+<path d="M169 46L185 82H208ZM309 46L292 82H270Z" fill="#ae5710"/>
+<path d="M245 23L210 65H236L224 85 272 46H246L254 30Z" fill="#0b1c30"/>
+<path d="M56 78H429L413 189 371 194 351 223 240 245 114 225 94 205 35 184Z" fill="#071522" stroke="url(#gilt)" stroke-width="6"/>
+<g transform="translate(84 82) skewX(-11)" stroke-linejoin="round" fill-rule="evenodd">
+<path d="${lettering}" stroke="#06121c" stroke-width="16"/>
+<path d="${lettering}" fill="#587290" transform="translate(0 6)"/>
+<path d="${lettering}" fill="url(#ivory)"/>
+</g>
+<path d="M74 191H404L375 226H100Z" fill="url(#gilt)" stroke="#0b1727" stroke-width="4"/>
+<text x="240" y="218" text-anchor="middle" font-family="Power,Arial,sans-serif" font-weight="900" font-size="31" letter-spacing="2" textLength="241" lengthAdjust="spacingAndGlyphs" fill="#101622">POWER HOUSE</text>
+<path fill="#ffda6a" d="M415 55L419 73 437 77 419 81 415 99 411 81 393 77 411 73Z"/></svg>`;
 // Vector faces sized in card coordinates, including the exposed corner of a fanned hand.
 const colors=['হলুদ','নীল','লাল','সবুজ','ওয়াইল্ড'];
 const ink=['#ffc910','#087ee4','#f40d2b','#109539'];
@@ -113,13 +135,13 @@ function flashIcon(k,small=false){
 const flashRanks={double:'+2',quad:'+4',turnFour:'+4',six:'+6',ten:'+10'};
 const flashCorner=(k,x,y)=>{
  const mark=flashRanks[k]||(/^[0-9]$/.test(k)?k:'');
- return mark?'<g transform="translate('+x+' '+y+')">'+flashText(mark,0,12,mark.length>2?37:48,5)+
+ return mark?'<g transform="translate('+x+' '+y+')">'+flashText(mark,0,12,mark.length>2?44:58,6)+
     (['6','9'].includes(k)?'<path d="M-11 19H11" stroke="#fff" stroke-width="2.5"/>':'')+'</g>':
-  '<g transform="translate('+x+' '+y+') scale(.315) translate(-120 -180)">'+flashIcon(k,true)+'</g>';
+  '<g transform="translate('+x+' '+y+') scale(.37) translate(-120 -180)">'+flashIcon(k,true)+'</g>';
 };
 function flashArt(k,c){
  if(/^[0-9]$/.test(k)){
-  return '<g transform="translate(-3 7)" opacity=".8">'+flashText(k,120,232,190,12)+'</g>'+flashText(k,120,232,190,10)+(k==='0'?flashLabel('ROTATE',279,23):
+  return '<g transform="translate(-3 7)" opacity=".8">'+flashText(k,120,242,211,15)+'</g>'+flashText(k,120,242,211,12)+(k==='0'?flashLabel('ROTATE',279,23):
     k==='7'?flashLabel('SWAP',279,23):
     ['6','9'].includes(k)?flashLine('M94 250H146',7):'');
  }
@@ -127,14 +149,14 @@ function flashArt(k,c){
   const n=k==='double'?2:4;
   return (n===2?flashTile(68,101,61,87,-12)+flashTile(112,105,61,87,11):
     flashTile(56,104,45,68,-14)+flashTile(84,93,45,68,-5)+flashTile(112,99,45,68,7)+flashTile(140,113,45,68,15))+
-    flashText('+'+n,120,255,93,6)+flashLabel('DRAW',289,20);
+    flashText('+'+n,120,257,108,8)+flashLabel('DRAW',289,20);
  }
  if(k==='turnFour'||k==='six'||k==='ten'){
   const value=flashRanks[k];
   const power=k==='turnFour'?'<g transform="translate(120 122) scale(.61) translate(-120 -180)">'+flashIcon('reverse')+'</g>':
     k==='ten'?'<path d="M66 95L98 113L120 77L142 113L174 95L160 146H80Z" fill="#ffc638" stroke="#10172a" stroke-width="7" stroke-linejoin="round"/><path d="M71 102L98 119L120 84V136H84Z" fill="#ffe994"/><path d="M120 104L132 119L120 134L108 119Z" fill="#fff"/><path d="M81 150H159" stroke="#ffcf40" stroke-width="7" stroke-linecap="round"/>':
     '<path d="M98 78H143L121 110H151L89 158L106 123H83Z" stroke="#151725" stroke-width="7" stroke-linejoin="round" fill="#ffd340"/><path d="M102 84H130L93 117Z" fill="#fff5ac"/>';
-  return power+flashText(value,120,251,k==='ten'?128:132,9)+flashLabel(k==='turnFour'?'REVERSE':'DRAW',287,25);
+  return power+flashText(value,120,251,k==='ten'?138:141,9)+flashLabel(k==='turnFour'?'REVERSE':'DRAW',287,25);
  }
  const labels={reverse:'REVERSE',skip:'SKIP',again:'SKIP ALL',discard:'DISCARD ALL',roulette:'ROULETTE'};
  return flashIcon(k)+flashLabel(labels[k]||'',290,k==='discard'?19:22);
@@ -170,14 +192,17 @@ function tableFace(c){
  const svg='<span class="printed hue'+c.clan+(wild?' wild-print':'')+'"><svg viewBox="0 0 120 182" aria-hidden="true"><g transform="scale(.5)">'+
   '<rect x="1" y="1" width="238" height="362" rx="25" fill="#111722"/>'+
   (wild?wildField:colorField)+
+  '<g class="foil-detail"><path d="M19 73V33Q19 19 33 19H173M221 291V331Q221 345 207 345H67" fill="none" stroke="#fff" stroke-width="3" opacity=".54"/>'+
+  (wild?'<path d="M20 157L120 72 220 157M20 204L120 289 220 204" fill="none" stroke="#ffda76" stroke-width="3" opacity=".55"/>':
+   '<path d="M120 62L210 111V222L120 302 30 222V111Z" fill="#061729" opacity=".095" stroke="#fff" stroke-width="5"/><path d="M30 158V111L120 62 210 111V158L120 90Z" fill="#fff" opacity=".15"/>')+'</g>'+
   '<rect x="12" y="12" width="216" height="340" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".56" stroke-width="2.5"/>'+
   // Corner markings are upright for easier recognition of 6 and 9.
-  flashCorner(k,43,46)+flashCorner(k,197,318)+colorTag+
+  flashCorner(k,48,50)+flashCorner(k,192,325)+colorTag+
   flashArt(k,c.clan)+'</g></svg></span>';
  faces.set(key,svg);return svg;
 }
 
-const printBadge=(clan,kind)=>'<div class="sample paper">'+tableFace({clan,kind})+'</div>';
+const printBadge=(clan,kind)=>'<button class="sample paper" data-do="peek" data-clan="'+clan+'" data-kind="'+kind+'" aria-label="'+tableTitle({kind,clan})+'">'+tableFace({clan,kind})+'</button>';
 
 function hero() {
   return '<div class="hero"><div class="spark-field" aria-hidden="true"></div><div class="crest">'+logo+'</div><div class="fan">'+
@@ -186,7 +211,7 @@ function hero() {
 // Original Power House back: same bold colours, with existing project branding.
 const packLogo='<svg viewBox="0 0 120 182" aria-hidden="true"><g transform="scale(.5)">'+
  '<rect x="1" y="1" width="238" height="362" rx="25" fill="#101722"/>'+
- '<rect x="7" y="7" width="226" height="350" rx="19" fill="#101d31"/>'+
+ '<rect x="7" y="7" width="226" height="350" rx="19" fill="var(--sleeve,#101d31)"/><path d="M12 37L35 14H203L228 36V327L204 349H36L12 327Z" stroke="#ffdc8a" stroke-width="3" fill="none"/>'+
  '<path d="M8 45L128 8H200L8 89Z" fill="#ffca24"/><path d="M8 100L232 23V70L8 142Z" fill="#148eed"/>'+
  '<path d="M8 304L232 225V271L13 339Z" fill="#ef2d46"/><path d="M111 356L232 309V337Q232 356 210 356Z" fill="#19b85e"/>'+
  '<path d="M19 137L69 99H205L221 124V244L170 282H35L19 257Z" fill="#142038" stroke="#ffda79" stroke-width="4"/>'+
