@@ -544,3 +544,7 @@ input{background:#0c131e;border-color:#435264}
 .motion-options button{padding:7px 4px;min-height:42px}
 .motion-options [aria-pressed=true]{background:#ffce63;color:#1d1920;border-color:#ffe598}
 .mix-panel input[type=range]{appearance:auto;-webkit-appearance:auto;background:none;border:none}
+#self,#self .tools,#self button{pointer-events:auto}
+#self button{position:relative;z-index:2}
+#sheet[data-panel=settings]>header{position:sticky;top:-20px;z-index:3;background:#162f43;margin:-20px -20px 6px;padding:13px 20px;border-bottom:1px solid #364f64}
+.impact,.impact *{pointer-events:none!important}

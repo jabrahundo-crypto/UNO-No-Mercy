@@ -116,6 +116,8 @@ async def test():
                 assert await p.evaluate('game.last.target===2 && game.players[2].hand.length===6')
                 await p.evaluate("""()=>{clearTimeout(aiTimer);game.turn=0;game.revision++;game.players[0].hand=[
                   {id:999,kind:'ten',clan:4},{id:998,kind:'3',clan:0}];refresh()}""")
+                await p.screenshot(path='out/screens/arm.png')
+                print("Arm target",await p.evaluate("""()=>{const el=document.querySelector('[data-do=arm]'),r=el.getBoundingClientRect();return [r.toJSON(),getComputedStyle(el).pointerEvents,app.inert,document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2).map(n=>n.className),document.documentElement.scrollWidth]}"""),flush=True)
                 await click(p,'arm')
                 await p.evaluate("pick(999,true)")
                 await click(p,'clan3')
