@@ -563,14 +563,14 @@ body[data-theme="2"]{--felt:#9d253e;--halo:#862849;--cloth:#45172c;--sleeve:#6b1
 .hero .brand-logo{animation:club-open .41s ease-out}
 .spark-field{background:radial-gradient(ellipse,#fff4a422,transparent 61%),repeating-conic-gradient(#fff1a91a 0deg 1deg,transparent 1deg 15deg);inset:1% -12% -4%;opacity:.92}
 .hero:before{content:"";position:absolute;left:-14%;right:-14%;height:42%;bottom:0;border-radius:50%;border:2px solid #ffd78e58;box-shadow:0 0 0 5px #02081455,inset 0 0 0 6px #06151977,inset 0 0 0 7px #ffda7e6b,inset 0 0 28px #010f1e;z-index:-1;background:radial-gradient(ellipse,var(--felt),var(--cloth) 85%);mask-image:linear-gradient(#000 50%,transparent 96%)}
-.hero .fan{height:51%;max-height:min(280px,63cqw);width:100%;filter:drop-shadow(0 12px 13px #020912b0)}
+.hero .fan{height:51%;max-height:min(280px,59cqw);width:100%;filter:drop-shadow(0 12px 13px #020912b0)}
 .hero .fan .sample{height:94%;aspect-ratio:120/182;width:auto;animation:deal-in .32s backwards ease-out;transition:scale .15s;border-radius:10%/6%}
 .hero .fan .sample:first-child{transform:translateX(-108%) rotate(-14deg)}
 .hero .fan .sample:nth-child(2){transform:translateX(8%) rotate(14deg);animation-delay:.07s}
 .hero .fan .sample:nth-child(3){height:100%;transform:translate(-50%,-2%) rotate(-2deg);animation-delay:.14s}
 .hero .fan .sample:active{scale:1.04;z-index:5}
 @keyframes club-open{from{opacity:0;transform:translateY(-9px) scale(.85)}75%{opacity:1;transform:scale(1.035)}}
-@keyframes deal-in{from{opacity:0;translate:0 20px;scale:.72}to{opacity:1;translate:0 0;scale:1}}
+@keyframes deal-in{from{opacity:0;translate:0 4px;scale:.72}to{opacity:1;translate:0 0;scale:1}}
 .home .head .tools .round,.home .nav{background:linear-gradient(155deg,#ffffff10,#02071366);border:1px solid #d5edff28}
 .home .nav{border-radius:20px;padding:5px 0;margin-top:clamp(9px,1.8vh,18px)}
 .home .nav button{font-size:13px;gap:4px}
@@ -638,3 +638,4 @@ body[data-theme="2"]{--felt:#9d253e;--halo:#862849;--cloth:#45172c;--sleeve:#6b1
  .home .nav{padding:0;margin-top:10px}.home .nav button{font-size:12px;min-height:43px}
 }
 @media(prefers-reduced-motion:reduce){.hero *,.home .printed:after,.detail-face .printed:after{animation:none!important}}
+@media(orientation:landscape) and (max-height:500px){.hero .fan{height:44%;max-height:31vh}.hero .crest{height:38%}}

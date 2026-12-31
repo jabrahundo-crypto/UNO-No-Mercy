@@ -104,7 +104,7 @@ async def test():
         for w,h in [(320,568),(360,640),(390,844),(393,852),(412,915),(432,960),(844,390),(640,360),(568,320)]:
             await p.set_viewport_size({'width':w,'height':h})
             await check(p,['.head','.menu button','.nav','.crest','.fan .sample:nth-child(3)'])
-            if w==390: await p.screenshot(path='out/screens/home.png')
+            if w==390: await p.screenshot(path='out/screens/home.png',animations='disabled')
             await click(p,'offline')
             await click(p,'size4')
             await click(p,'start')
